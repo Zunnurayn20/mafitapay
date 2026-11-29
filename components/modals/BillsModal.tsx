@@ -231,7 +231,7 @@ const ALL_PLAN_CATEGORIES = '__all__'
  */
 function getPlanCategory(bundle: { planType?: string }) {
   const category = bundle.planType?.trim() || 'STANDARD'
-  // SME and SME 2 plans are alternate fulfillment routes for the same bundle family.
+  // SME and SME 2 are one customer-facing category even when they use different routes.
   return category.toUpperCase() === 'SME2' ? 'SME' : category
 }
 
@@ -242,9 +242,14 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
     const megabytes = sizeMatch
       ? Number((Number(sizeMatch[1]) * (sizeMatch[2].startsWith('g') ? 1000 : 1)).toFixed(4))
       : null
-    const preferredProvider = megabytes === 5000 ? 'bardetech' : 'asbdata'
+    const monthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+      && parseValidityDays(bundle.validity) === 30
+    const preferredProvider = monthlyRoute && megabytes === 1000 && Math.abs(bundle.amount - 500) <= 0.009
+      ? 'amigo'
+      : megabytes === 5000 ? 'bardetech' : 'asbdata'
+    const groupedProvider = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
     return (
-    (bundle.provider === preferredProvider ? 0 : bundle.provider === 'bardetech' || bundle.provider === 'asbdata' || bundle.provider === 'alrahuzdata' ? 1 : 2) * 2
+    (bundle.provider === preferredProvider ? 0 : groupedProvider ? 1 : 2) * 2
     + (bundle.planType?.toUpperCase() === 'SME2' ? 1 : 0)
     )
   }
@@ -254,7 +259,9 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
   for (const bundle of sorted) {
     const isSmeRoute = (bundle.provider === 'bardetech' || bundle.provider === 'asbdata' || bundle.provider === 'alrahuzdata')
       && (bundle.planType?.toUpperCase() === 'SME' || bundle.planType?.toUpperCase() === 'SME2')
-    if (!isSmeRoute) {
+    const isMonthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+      && parseValidityDays(bundle.validity) === 30
+    if (!isSmeRoute && !isMonthlyRoute) {
       selected.add(bundle)
       continue
     }
