@@ -22,6 +22,9 @@ test-results
 .DS_Store
 *.pem
 *:Zone.Identifier
+.tmp-*
+scripts/.tmp-*
+public/sample_data_sheet.jpg
 .vercel
 supabase/.temp
 pnpm-lock.yaml

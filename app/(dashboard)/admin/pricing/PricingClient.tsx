@@ -32,7 +32,7 @@ export type AdminPricingRule = {
 }
 
 export type PricingPreviewRow = {
-  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'flutterwave'
+  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'
   name: string
   variationCode: string
   costNgn: number
@@ -42,7 +42,7 @@ export type PricingPreviewRow = {
 }
 
 export type PricingPlanOption = {
-  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'flutterwave'
+  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'
   network: string
   planType: string
   variationCode: string
@@ -59,6 +59,7 @@ const VENDOR_LABELS: Record<string, string> = {
   amigo: 'Amigo',
   asbdata: 'ASBDATA',
   bardetech: 'Bardetech',
+  alrahuzdata: 'AlrahuzData',
   flutterwave: 'Flutterwave',
 }
 
@@ -118,7 +119,7 @@ export function PricingClient({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [simpleVendor, setSimpleVendor] = useState<'' | 'amigo' | 'asbdata' | 'bardetech' | 'flutterwave'>('')
+  const [simpleVendor, setSimpleVendor] = useState<'' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'>('')
   const [simplePlanKey, setSimplePlanKey] = useState('')
   const [manualRetailValue, setManualRetailValue] = useState('')
   const [simpleProfitType, setSimpleProfitType] = useState<'fixed' | 'percentage'>(
@@ -186,7 +187,7 @@ export function PricingClient({
     : sampleCostKobo + cappedProfitKobo
   const sampleFinalProfitKobo = sampleRetailKobo - sampleCostKobo
 
-  function selectSimpleVendor(value: '' | 'amigo' | 'asbdata' | 'bardetech' | 'flutterwave') {
+  function selectSimpleVendor(value: '' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave') {
     const vendorRule = value
       ? rules.find(rule => rule.scope === 'GLOBAL' && rule.vendor === value) ?? null
       : defaultRule
@@ -487,7 +488,7 @@ export function PricingClient({
               Provider
               <AdminSelect
                 value={simpleVendor}
-                onChange={event => selectSimpleVendor(event.target.value as '' | 'amigo' | 'asbdata' | 'bardetech' | 'flutterwave')}
+                onChange={event => selectSimpleVendor(event.target.value as '' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave')}
               >
                 <option value="">All providers</option>
                 <option value="amigo">Amigo only</option>

@@ -17,7 +17,7 @@ import {
 export const PRICING_SCOPES = ['PLAN', 'PLAN_TYPE', 'NETWORK', 'GLOBAL'] as const
 export type PricingScope = (typeof PRICING_SCOPES)[number]
 
-export const PRICING_VENDORS = ['amigo', 'asbdata', 'bardetech', 'flutterwave'] as const
+export const PRICING_VENDORS = ['amigo', 'asbdata', 'bardetech', 'alrahuzdata', 'flutterwave'] as const
 export type PricingVendor = (typeof PRICING_VENDORS)[number]
 
 /** Display names for rule descriptions. Keyed so a new vendor cannot fall through to a wrong label. */
@@ -25,6 +25,7 @@ const VENDOR_LABELS: Record<string, string> = {
   amigo: 'Amigo',
   asbdata: 'ASBDATA',
   bardetech: 'Bardetech',
+  alrahuzdata: 'AlrahuzData',
   flutterwave: 'Flutterwave',
 }
 

@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import { AdminError, AdminInput, AdminSelect, AdminTable, AdminThead, formatNaira } from '@/components/admin/AdminUi'
 
-type DisabledPlan = { vendor: 'amigo' | 'asbdata' | 'bardetech' | 'flutterwave'; networkId: number; planId: string; reason?: string; disabledAt: string; disabledBy?: string }
+type DisabledPlan = { vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'; networkId: number; planId: string; reason?: string; disabledAt: string; disabledBy?: string }
 type CatalogPlan = { vendor: DisabledPlan['vendor']; networkId: number; network: string; planId: string; category: string; label: string; validity: string; retailNgn: number }
-const VENDOR_LABELS = { amigo: 'Amigo', asbdata: 'ASBDATA', bardetech: 'Bardetech', flutterwave: 'Flutterwave' } as const
+const VENDOR_LABELS = { amigo: 'Amigo', asbdata: 'ASBDATA', bardetech: 'Bardetech', alrahuzdata: 'AlrahuzData', flutterwave: 'Flutterwave' } as const
 
 export function DisabledPlansClient({ initialPlans, catalog }: { initialPlans: DisabledPlan[]; catalog: CatalogPlan[] }) {
   const [plans, setPlans] = useState(initialPlans)
@@ -50,6 +50,18 @@ export function DisabledPlansClient({ initialPlans, catalog }: { initialPlans: D
     } finally {
       setCatalogLoading(false)
     }
+  }
+
+  async function refreshAlrahuzdataCatalog() {
+    setCatalogLoading(true); setCatalogError('')
+    try {
+      const response = await fetch('/api/admin/disabled-data-plans?catalog=alrahuzdata', { cache: 'no-store' })
+      const result = await response.json()
+      if (!response.ok || !result.success || !Array.isArray(result.data)) throw new Error(result.error || 'Unable to load AlrahuzData plans right now. Try again.')
+      setCurrentCatalog(current => [...current.filter(plan => plan.vendor !== 'alrahuzdata'), ...(result.data as CatalogPlan[])])
+      if (!result.data.length) setCatalogError('AlrahuzData returned no plans. Try refreshing again shortly.')
+    } catch (caught) { setCatalogError(caught instanceof Error ? caught.message : 'Unable to load AlrahuzData plans right now. Try again.') }
+    finally { setCatalogLoading(false) }
   }
 
   async function update(payload: Record<string, unknown>) {
@@ -101,6 +113,7 @@ export function DisabledPlansClient({ initialPlans, catalog }: { initialPlans: D
         const nextVendor = event.target.value as DisabledPlan['vendor']
         setVendor(nextVendor); setNetworkId(''); setCategory(''); setQuery('')
         if (nextVendor === 'bardetech') void refreshBardetechCatalog()
+        if (nextVendor === 'alrahuzdata') void refreshAlrahuzdataCatalog()
       }}>
         {Object.entries(VENDOR_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </AdminSelect>
@@ -120,6 +133,13 @@ export function DisabledPlansClient({ initialPlans, catalog }: { initialPlans: D
         {catalogLoading && <span className="text-slate-500">Loading Bardetech plans…</span>}
         <AdminError message={catalogError} />
         {!catalogLoading && <button type="button" onClick={() => void refreshBardetechCatalog()} className="font-semibold text-emerald-700 underline underline-offset-2">Refresh Bardetech plans</button>}
+      </div>
+    )}
+    {vendor === 'alrahuzdata' && (
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        {catalogLoading && <span className="text-slate-500">Loading AlrahuzData plans…</span>}
+        <AdminError message={catalogError} />
+        {!catalogLoading && <button type="button" onClick={() => void refreshAlrahuzdataCatalog()} className="font-semibold text-emerald-700 underline underline-offset-2">Refresh AlrahuzData plans</button>}
       </div>
     )}
     <p className="text-sm text-slate-500">Showing {filteredPlans.length} available plan{filteredPlans.length === 1 ? '' : 's'}. Use each switch to enable or disable that plan.</p>

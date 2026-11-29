@@ -21,6 +21,7 @@ import {
 import { getPricedAmigoPlans } from '@/lib/server/amigo-bills'
 import { getPricedAsbdataPlans, listAsbdataPlanTypes } from '@/lib/server/asbdata-bills'
 import { getPricedBardetechPlans, listBardetechPlanTypes } from '@/lib/server/bardetech-bills'
+import { getPricedAlrahuzdataPlans, listAlrahuzdataPlanTypes } from '@/lib/server/alrahuzdata-bills'
 import { isFlutterwaveBillsEnabled, listFlutterwaveDataBundleNetworkProviders } from '@/lib/server/flutterwave-bills'
 
 /** Drop fields that do not apply to the chosen scope so unique targets stay consistent. */
@@ -107,13 +108,15 @@ export async function GET() {
   const admin = await requireAdminUser()
   if (!admin) return unauthorized()
 
-  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, baseNetworkProviders] = await Promise.all([
+  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, baseNetworkProviders] = await Promise.all([
     loadPricingRulesForAdmin(),
     getPricedAmigoPlans().catch(() => []),
     getPricedAsbdataPlans().catch(() => []),
     listAsbdataPlanTypes(),
     getPricedBardetechPlans().catch(() => []),
     listBardetechPlanTypes(),
+    getPricedAlrahuzdataPlans().catch(() => []),
+    listAlrahuzdataPlanTypes(),
     getNetworkProviders(),
   ])
 
@@ -165,6 +168,12 @@ export async function GET() {
       retailNgn: plan.retailNgn,
       manualRetailNgn: plan.manualRetailNgn,
     })),
+    ...alrahuzdataPlans.slice(0, 4).map(plan => ({
+      vendor: 'alrahuzdata' as const,
+      name: `${plan.network} ${plan.size}`,
+      variationCode: String(plan.planId), costNgn: plan.costNgn, marginNgn: plan.marginNgn,
+      retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
+    })),
     ...flutterwavePlans.slice(0, 4).map(plan => ({ vendor: 'flutterwave' as const, ...plan })),
   ]
 
@@ -177,6 +186,7 @@ export async function GET() {
     'AWOOF DATA',
     ...asbdataPlanTypes,
     ...bardetechPlanTypes,
+    ...alrahuzdataPlanTypes,
     ...amigoPlans.map(plan => plan.planType),
   ])).sort()
 

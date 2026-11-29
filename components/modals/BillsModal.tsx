@@ -186,7 +186,7 @@ function getSpecialBundleContext(bundle: { itemName: string; validity?: string }
 type BundlePriceComparison = {
   label: string
   amount: number
-  provider?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech'
+  provider?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata'
 }
 
 /**
@@ -324,7 +324,7 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
     itemCode?: string
     providerPlanId?: string
     providerNetworkId?: number
-    providerName?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech'
+    providerName?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata'
   } | null>(null)
   const billRequestStorageKey = user?.id ? `mafita:bill-request:${user.id}` : null
   const needsProvider = serviceConfig?.requiresNetwork ?? false
@@ -918,6 +918,8 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
                     ? { label: 'Best deal', className: isMtnFiveGbException || isGradientOffer ? fiveGbOfferBadge : blueOfferBadge }
                     : bundle.provider === 'bardetech'
                       ? { label: 'Promo', className: isMtnFiveGbException || isGradientOffer ? fiveGbOfferBadge : blueOfferBadge }
+                      : bundle.provider === 'alrahuzdata'
+                        ? { label: 'Best deal', className: blueOfferBadge }
                       : null
                 return (
                   <button

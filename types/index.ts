@@ -470,7 +470,7 @@ export interface BillDataBundle {
   billerCode: string
   itemName: string
   validity?: string
-  provider?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech'
+  provider?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata'
   providerPlanId?: string
   providerNetworkId?: number
   /**

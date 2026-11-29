@@ -5,6 +5,7 @@ import { DEFAULT_DATA_PLAN_NETWORKS, DEFAULT_DATA_PLAN_TYPES, getDataPlanCategor
 import { getPricedAmigoPlans } from '@/lib/server/amigo-bills'
 import { getPricedAsbdataPlans } from '@/lib/server/asbdata-bills'
 import { getPricedBardetechPlans } from '@/lib/server/bardetech-bills'
+import { getPricedAlrahuzdataPlans } from '@/lib/server/alrahuzdata-bills'
 import { isFlutterwaveBillsEnabled, listFlutterwaveDataBundleNetworkProviders } from '@/lib/server/flutterwave-bills'
 import { getNetworkProviders } from '@/lib/server/data'
 import { DisabledPlansClient } from './DisabledPlansClient'
@@ -12,11 +13,12 @@ import { DataPlanCategoryControls } from './DataPlanCategoryControls'
 
 export default async function DisabledDataPlansPage() {
   await requireAdminPageUser()
-  const [plans, amigoPlans, asbdataPlans, bardetechPlans, disabledCategories, baseNetworkProviders] = await Promise.all([
+  const [plans, amigoPlans, asbdataPlans, bardetechPlans, alrahuzdataPlans, disabledCategories, baseNetworkProviders] = await Promise.all([
     getDisabledDataPlans(),
     getPricedAmigoPlans({ includeDisabled: true }).catch(() => []),
     getPricedAsbdataPlans({ includeDisabled: true }).catch(() => []),
     getPricedBardetechPlans({ includeDisabled: true }).catch(() => []),
+    getPricedAlrahuzdataPlans({ includeDisabled: true }).catch(() => []),
     getDisabledDataPlanCategories(),
     getNetworkProviders(),
   ])
@@ -27,6 +29,7 @@ export default async function DisabledDataPlansPage() {
     ...amigoPlans.map(plan => ({ vendor: 'amigo' as const, networkId: plan.networkId, network: plan.network, planId: String(plan.planId), category: plan.planType, label: plan.label, validity: plan.validity, retailNgn: plan.retailNgn })),
     ...asbdataPlans.map(plan => ({ vendor: 'asbdata' as const, networkId: plan.networkId, network: plan.network, planId: String(plan.planId), category: plan.planType, label: plan.size, validity: plan.validity, retailNgn: plan.retailNgn })),
     ...bardetechPlans.map(plan => ({ vendor: 'bardetech' as const, networkId: plan.networkId, network: plan.network, planId: String(plan.planId), category: plan.planType, label: plan.size, validity: plan.validity, retailNgn: plan.retailNgn })),
+    ...alrahuzdataPlans.map(plan => ({ vendor: 'alrahuzdata' as const, networkId: plan.networkId, network: plan.network, planId: String(plan.planId), category: plan.planType, label: plan.size, validity: plan.validity, retailNgn: plan.retailNgn })),
     ...flutterwaveNetworks.flatMap(network => (network.dataBundles ?? [])
       .filter(bundle => bundle.provider === 'flutterwave')
       .filter(bundle => bundle.providerNetworkId !== undefined)

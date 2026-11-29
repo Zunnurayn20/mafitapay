@@ -75,7 +75,7 @@ export default async function AdminTransactionDetailPage({
     .filter((event, index, events) => events.findIndex(candidate => candidate.id === event.id) === index)
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
   const transaction = record.transaction
-  const billProviderName = transaction.metadata?.providerName === 'asbdata' || transaction.metadata?.providerName === 'bardetech'
+  const billProviderName = transaction.metadata?.providerName === 'asbdata' || transaction.metadata?.providerName === 'bardetech' || transaction.metadata?.providerName === 'alrahuzdata'
     ? transaction.metadata.providerName
     : null
   const isPendingProviderBill = transaction.status === 'pending'

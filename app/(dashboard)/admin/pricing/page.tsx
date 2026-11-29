@@ -5,6 +5,7 @@ import { loadPricingRulesForAdmin, pricePlanNgn } from '@/lib/server/data-pricin
 import { getPricedAmigoPlans } from '@/lib/server/amigo-bills'
 import { getPricedAsbdataPlans, listAsbdataPlanTypes } from '@/lib/server/asbdata-bills'
 import { getPricedBardetechPlans, listBardetechPlanTypes } from '@/lib/server/bardetech-bills'
+import { getPricedAlrahuzdataPlans, listAlrahuzdataPlanTypes } from '@/lib/server/alrahuzdata-bills'
 import { getNetworkProviders } from '@/lib/server/data'
 import { isFlutterwaveBillsEnabled, listFlutterwaveDataBundleNetworkProviders } from '@/lib/server/flutterwave-bills'
 import { PricingClient, type PricingPlanOption } from './PricingClient'
@@ -12,13 +13,15 @@ import { PricingClient, type PricingPlanOption } from './PricingClient'
 export default async function AdminPricingPage() {
   await requireAdminPageUser()
 
-  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, baseNetworkProviders] = await Promise.all([
+  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, baseNetworkProviders] = await Promise.all([
     loadPricingRulesForAdmin(),
     getPricedAmigoPlans().catch(() => []),
     getPricedAsbdataPlans().catch(() => []),
     listAsbdataPlanTypes(),
     getPricedBardetechPlans().catch(() => []),
     listBardetechPlanTypes(),
+    getPricedAlrahuzdataPlans().catch(() => []),
+    listAlrahuzdataPlanTypes(),
     getNetworkProviders(),
   ])
 
@@ -72,6 +75,12 @@ export default async function AdminPricingPage() {
       retailNgn: plan.retailNgn,
       manualRetailNgn: plan.manualRetailNgn,
     })),
+    ...alrahuzdataPlans.slice(0, 4).map(plan => ({
+      vendor: 'alrahuzdata' as const,
+      name: `${plan.network} ${plan.size}`,
+      variationCode: String(plan.planId), costNgn: plan.costNgn, marginNgn: plan.marginNgn,
+      retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
+    })),
   ]
 
   const plans: PricingPlanOption[] = [
@@ -105,6 +114,11 @@ export default async function AdminPricingPage() {
       retailNgn: plan.retailNgn,
       manualRetailNgn: plan.manualRetailNgn,
     })),
+    ...alrahuzdataPlans.map(plan => ({
+      vendor: 'alrahuzdata' as const, network: plan.network, planType: plan.planTypeNormalized,
+      variationCode: String(plan.planId), label: `${plan.size}${plan.validity ? ` · ${plan.validity}` : ''}`,
+      costNgn: plan.costNgn, retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
+    })),
     ...flutterwavePlans,
   ]
 
@@ -117,6 +131,7 @@ export default async function AdminPricingPage() {
     'AWOOF DATA',
     ...asbdataPlanTypes,
     ...bardetechPlanTypes,
+    ...alrahuzdataPlanTypes,
     ...amigoPlans.map(plan => plan.planType),
   ])).sort()
 

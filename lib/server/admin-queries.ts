@@ -16,6 +16,7 @@ import { getFlutterwaveBalance } from '@/lib/server/flutterwave-collections'
 import { getAmigoBalance } from '@/lib/server/amigo-bills'
 import { getAsbdataBalance } from '@/lib/server/asbdata-bills'
 import { getBardetechBalance } from '@/lib/server/bardetech-bills'
+import { getAlrahuzdataBalance } from '@/lib/server/alrahuzdata-bills'
 import { getSolanaTreasuryConversionQuotes, runEvmTreasuryBatchConversion } from '@/lib/server/crypto-deposit-sweeper'
 import { getBaseTreasuryBalances } from '@/lib/server/base-executor'
 import { getTonTreasuryBalances } from '@/lib/server/ton-executor'
@@ -197,7 +198,7 @@ export async function listAdminWalletRows(limit = 100, allUsers?: User[]): Promi
 export async function loadAdminOverviewData() {
   const usersPromise = listUsers()
   const walletsPromise = usersPromise.then(users => listAdminWalletRows(100, users))
-  const [users, wallets, transactions, events, notifications, deposits, payouts, totalLiability, flutterwaveBalance, amigoBalance, asbdataBalance, bardetechBalance, cryptoTreasury, baseTreasury, tonTreasury, solanaTreasury] = await Promise.all([
+  const [users, wallets, transactions, events, notifications, deposits, payouts, totalLiability, flutterwaveBalance, amigoBalance, asbdataBalance, bardetechBalance, alrahuzdataBalance, cryptoTreasury, baseTreasury, tonTreasury, solanaTreasury] = await Promise.all([
     usersPromise,
     walletsPromise,
     listRecentTransactions(100),
@@ -210,6 +211,7 @@ export async function loadAdminOverviewData() {
     getAmigoBalance(),
     getAsbdataBalance(),
     getBardetechBalance(),
+    getAlrahuzdataBalance(),
     runEvmTreasuryBatchConversion({ dryRun: true, allowBelowThreshold: true }).catch(() => null),
     getBaseTreasuryBalances().catch(() => null),
     getTonTreasuryBalances().catch(() => null),
@@ -259,6 +261,7 @@ export async function loadAdminOverviewData() {
     amigoBalance,
     asbdataBalance,
     bardetechBalance,
+    alrahuzdataBalance,
     {
       provider: 'billstack',
       label: 'BillStack NGN',

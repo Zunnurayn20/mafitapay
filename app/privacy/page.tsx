@@ -38,7 +38,7 @@ export default function PrivacyPage() {
           <li><strong className="text-[var(--text)]">Railway</strong> for application hosting and deployment, and <strong className="text-[var(--text)]">Supabase/Postgres infrastructure</strong> for application data storage where configured.</li>
           <li><strong className="text-[var(--text)]">Privy</strong> for email-based authentication and <strong className="text-[var(--text)]">Resend</strong> for service emails such as verification and security messages.</li>
           <li><strong className="text-[var(--text)]">Flutterwave</strong> and other payment or banking partners for virtual accounts, collections, transfers, and transaction processing.</li>
-          <li>Bill and airtime providers, which may include <strong className="text-[var(--text)]">Bardetech, ASBData, and Amigo</strong>, to fulfil the specific service you request.</li>
+          <li>Bill and airtime providers, which may include <strong className="text-[var(--text)]">Bardetech, ASBData, AlrahuzData, and Amigo</strong>, to fulfil the specific service you request.</li>
           <li>Blockchain infrastructure, quote-routing, and exchange services used to create or monitor a crypto transaction. Public transaction details are also shared with the blockchain network when an on-chain transaction is submitted.</li>
           <li><strong className="text-[var(--text)]">Firebase Cloud Messaging</strong> to deliver push notifications if you enable them.</li>
         </ul>

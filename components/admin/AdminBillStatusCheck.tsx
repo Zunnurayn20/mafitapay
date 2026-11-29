@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-export function AdminBillStatusCheck({ transactionId, providerName }: { transactionId: string; providerName: 'asbdata' | 'bardetech' }) {
-  const providerLabel = providerName === 'asbdata' ? 'ASBDATA' : 'Bardetech'
+export function AdminBillStatusCheck({ transactionId, providerName }: { transactionId: string; providerName: 'asbdata' | 'bardetech' | 'alrahuzdata' }) {
+  const providerLabel = providerName === 'asbdata' ? 'ASBDATA' : providerName === 'bardetech' ? 'Bardetech' : 'AlrahuzData'
   const router = useRouter()
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
