@@ -486,7 +486,11 @@ function parsePlanRow(row: Record<string, unknown>): AlrahuzdataPlan | null {
   if (!alrahuzdataNetworkNamesById[networkId]) return null
 
   const planLabel = readString(row.plan)
-  const listedSize = readString(row.size || row.plan_size || row.data_size || row.plan_name || row.name)
+  const listedSizeValue = readString(row.size || row.plan_size || row.data_size || row.plan_name || row.name)
+  const listedSizeUnit = readString(row.plan_Volume || row.plan_volume || row.size_unit || row.unit)
+  const listedSize = listedSizeValue && /^(?:\d+(?:[.,]\d+)?)$/.test(listedSizeValue) && /^(?:GB|MB)$/i.test(listedSizeUnit)
+    ? `${listedSizeValue}${listedSizeUnit}`
+    : listedSizeValue
   // Classic catalog rows can use `plan` for a numeric plan ID while `size` holds the bundle name.
   const rawSize = /^\d+$/.test(planLabel) && planLabel === String(planId) ? listedSize : (planLabel || listedSize)
   const size = normalizeSize(rawSize || 'Data')
