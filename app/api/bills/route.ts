@@ -10,7 +10,7 @@ import { createFlutterwaveBillPayment, getFlutterwaveDataBundleForPurchase, isFl
 import { ensureFlutterwaveBillSyncScheduler, kickPendingFlutterwaveBillSync } from '@/lib/server/flutterwave-bill-sync-batch'
 import { ensureBardetechBillSyncScheduler } from '@/lib/server/bardetech-bill-sync'
 import { ensureAsbdataBillSyncScheduler, syncAsbdataBill } from '@/lib/server/asbdata-bill-sync'
-import { createAlrahuzdataDataPayment, getAlrahuzdataPlanForPurchase, getPricedAlrahuzdataPlans, isAlrahuzdataBillsEnabled, listAlrahuzdataDataBundleNetworkProvidersSafe } from '@/lib/server/alrahuzdata-bills'
+import { createAlrahuzdataDataPayment, getAlrahuzdataPlanForPurchase, getPricedAlrahuzdataPlans, isAlrahuzdataBillsEnabled, listAlrahuzdataDataBundleNetworkProvidersSafe, type PricedAlrahuzdataPlan } from '@/lib/server/alrahuzdata-bills'
 import { ensureAlrahuzdataBillSyncScheduler, syncAlrahuzdataBill } from '@/lib/server/alrahuzdata-bill-sync'
 import { generateRef } from '@/lib/utils'
 import { loadPricingRules, pricePlanNgn } from '@/lib/server/data-pricing'
@@ -114,27 +114,32 @@ function normalizeSmePlanValidity(value: string) {
 type SmeFallbackPlan =
   | { provider: 'bardetech'; plan: PricedBardetechPlan }
   | { provider: 'asbdata'; plan: PricedAsbdataPlan }
+  | { provider: 'alrahuzdata'; plan: PricedAlrahuzdataPlan }
 
 async function getEquivalentSmeFallbackPlans(input: {
   network: string
   size: string
   validity: string
   retailNgn: number
-  excludeProvider: 'bardetech' | 'asbdata'
+  excludeProvider: 'bardetech' | 'asbdata' | 'alrahuzdata'
   excludePlanId: number
   excludePlanType: string
 }): Promise<SmeFallbackPlan[]> {
-  const [bardetechResult, asbdataResult] = await Promise.all([
+  const [bardetechResult, asbdataResult, alrahuzdataResult] = await Promise.all([
     isBardetechBillsEnabled()
       ? getPricedBardetechPlans().then(plans => ({ plans, error: null as string | null })).catch(error => ({ plans: [], error: error instanceof Error ? error.message : 'catalog lookup failed' }))
       : Promise.resolve({ plans: [], error: 'provider disabled' }),
     isAsbdataBillsEnabled()
       ? getPricedAsbdataPlans().then(plans => ({ plans, error: null as string | null })).catch(error => ({ plans: [], error: error instanceof Error ? error.message : 'catalog lookup failed' }))
       : Promise.resolve({ plans: [], error: 'provider disabled' }),
+    isAlrahuzdataBillsEnabled()
+      ? getPricedAlrahuzdataPlans().then(plans => ({ plans, error: null as string | null })).catch(error => ({ plans: [], error: error instanceof Error ? error.message : 'catalog lookup failed' }))
+      : Promise.resolve({ plans: [], error: 'provider disabled' }),
   ])
   const allCandidates: SmeFallbackPlan[] = [
     ...bardetechResult.plans.map(plan => ({ provider: 'bardetech' as const, plan })),
     ...asbdataResult.plans.map(plan => ({ provider: 'asbdata' as const, plan })),
+    ...alrahuzdataResult.plans.map(plan => ({ provider: 'alrahuzdata' as const, plan })),
   ]
   const candidates = allCandidates.filter(candidate => {
     const reasons: string[] = []
@@ -163,6 +168,7 @@ async function getEquivalentSmeFallbackPlans(input: {
     saleNgn: input.retailNgn,
     bardetechCatalog: bardetechResult.error ? `unavailable: ${bardetechResult.error}` : 'loaded',
     asbdataCatalog: asbdataResult.error ? `unavailable: ${asbdataResult.error}` : 'loaded',
+    alrahuzdataCatalog: alrahuzdataResult.error ? `unavailable: ${alrahuzdataResult.error}` : 'loaded',
     matched: candidates.map(candidate => ({ provider: candidate.provider, planId: candidate.plan.planId, planType: candidate.plan.planTypeNormalized, costNgn: candidate.plan.costNgn })),
   }))
 
@@ -458,6 +464,7 @@ async function handleBillPayment(req: Request) {
   let pricingRuleId: string | null = null
   let asbdataPlan: PricedAsbdataPlan | null = null
   let bardetechPlan: PricedBardetechPlan | null = null
+  let alrahuzdataPlan: PricedAlrahuzdataPlan | null = null
 
   if (
     resolvedDataProvider === 'asbdata'
@@ -541,6 +548,7 @@ async function handleBillPayment(req: Request) {
     platformFee = plan.marginNgn
     providerBaseAmount = plan.costNgn
     pricingRuleId = plan.ruleId
+    alrahuzdataPlan = plan
   } else if (
     resolvedDataProvider === 'flutterwave'
     && isFlutterwaveBillsEnabled()
@@ -796,15 +804,16 @@ async function handleBillPayment(req: Request) {
     }
   }
 
-  // SME/SME2 bundles can be duplicated across ASBDATA and Bardetech. Keep the customer price
+  // SME/SME2 bundles can be duplicated across data providers. Keep the customer price
   // locked and try equivalent routes in priority order, but only after an explicit rejection.
   // A timeout/indeterminate response may already have delivered, so it must never be retried.
   const selectedSmePlan = expectedProvider === 'bardetech' ? bardetechPlan
     : expectedProvider === 'asbdata' ? asbdataPlan
+      : expectedProvider === 'alrahuzdata' ? alrahuzdataPlan
       : null
   if (
     selectedProvider.type === 'data'
-    && (expectedProvider === 'bardetech' || expectedProvider === 'asbdata')
+    && (expectedProvider === 'bardetech' || expectedProvider === 'asbdata' || expectedProvider === 'alrahuzdata')
     && providerResult.provider === expectedProvider
     && providerResult.status === 'failed'
     && !providerResult.indeterminate
@@ -825,7 +834,7 @@ async function handleBillPayment(req: Request) {
       const primaryFailureEventId = `bill:${ref}:${expectedProvider}-sme-fallback:${selectedSmePlan.planId}:${primaryFailure.rawStatus || 'FAILED'}`
       await recordProviderEvent({
         externalEventId: primaryFailureEventId,
-        provider: expectedProvider === 'bardetech' ? 'bardetech_data' : 'asbdata_data',
+        provider: expectedProvider === 'bardetech' ? 'bardetech_data' : expectedProvider === 'asbdata' ? 'asbdata_data' : 'alrahuzdata_data',
         reference: ref,
         status: primaryFailure.rawStatus || 'FAILED',
         failureReason: primaryFailure.reason,
@@ -845,7 +854,7 @@ async function handleBillPayment(req: Request) {
           planType: alternatePlan.planTypeNormalized,
         }))
 
-        let alternateResult: AsbdataPaymentResult | BardetechPaymentResult
+        let alternateResult: AsbdataPaymentResult | BardetechPaymentResult | AlrahuzdataPaymentResult
         try {
           alternateResult = candidate.provider === 'bardetech'
             ? await createBardetechDataPayment({
@@ -854,22 +863,32 @@ async function handleBillPayment(req: Request) {
               planId: String(alternatePlan.planId),
               reference: ref,
             })
-            : await createAsbdataDataPayment({
+            : candidate.provider === 'asbdata'
+              ? await createAsbdataDataPayment({
               networkId: alternatePlan.networkId,
               mobileNumber: account,
               planId: String(alternatePlan.planId),
               reference: ref,
             })
+              : await createAlrahuzdataDataPayment({
+                networkId: alternatePlan.networkId,
+                mobileNumber: account,
+                planId: String(alternatePlan.planId),
+                reference: ref,
+              })
         } catch (error) {
           const reason = error instanceof Error ? error.message : 'Equivalent provider request ended without a confirmed response.'
           alternateResult = candidate.provider === 'bardetech'
             ? { provider: 'bardetech', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
-            : { provider: 'asbdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
+            : candidate.provider === 'asbdata'
+              ? { provider: 'asbdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
+              : { provider: 'alrahuzdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
         }
 
         providerResult = alternateResult
         asbdataPlan = candidate.provider === 'asbdata' ? alternatePlan : null
         bardetechPlan = candidate.provider === 'bardetech' ? alternatePlan : null
+        alrahuzdataPlan = candidate.provider === 'alrahuzdata' ? alternatePlan : null
         providerBaseAmount = alternatePlan.costNgn
         platformFee = chargeAmount - alternatePlan.costNgn
         pricingRuleId = alternatePlan.ruleId
@@ -887,7 +906,7 @@ async function handleBillPayment(req: Request) {
         const alternateFailureEventId = `bill:${ref}:${candidate.provider}-sme-alternate:${alternatePlan.planId}:${alternateResult.rawStatus || 'FAILED'}`
         await recordProviderEvent({
           externalEventId: alternateFailureEventId,
-          provider: candidate.provider === 'bardetech' ? 'bardetech_data' : 'asbdata_data',
+          provider: candidate.provider === 'bardetech' ? 'bardetech_data' : candidate.provider === 'asbdata' ? 'asbdata_data' : 'alrahuzdata_data',
           reference: ref,
           status: alternateResult.rawStatus || 'FAILED',
           failureReason: alternateResult.reason,

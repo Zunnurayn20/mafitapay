@@ -244,7 +244,7 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
       : null
     const preferredProvider = megabytes === 5000 ? 'bardetech' : 'asbdata'
     return (
-    (bundle.provider === preferredProvider ? 0 : bundle.provider === 'bardetech' || bundle.provider === 'asbdata' ? 1 : 2) * 2
+    (bundle.provider === preferredProvider ? 0 : bundle.provider === 'bardetech' || bundle.provider === 'asbdata' || bundle.provider === 'alrahuzdata' ? 1 : 2) * 2
     + (bundle.planType?.toUpperCase() === 'SME2' ? 1 : 0)
     )
   }
@@ -252,7 +252,7 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
   const seen = new Set<string>()
   const selected = new Set<BillDataBundle>()
   for (const bundle of sorted) {
-    const isSmeRoute = (bundle.provider === 'bardetech' || bundle.provider === 'asbdata')
+    const isSmeRoute = (bundle.provider === 'bardetech' || bundle.provider === 'asbdata' || bundle.provider === 'alrahuzdata')
       && (bundle.planType?.toUpperCase() === 'SME' || bundle.planType?.toUpperCase() === 'SME2')
     if (!isSmeRoute) {
       selected.add(bundle)
