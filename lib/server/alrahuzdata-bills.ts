@@ -435,7 +435,17 @@ function networkIdFromName(name: string): number | null {
 function normalizeSize(size: string) {
   const trimmed = size.trim()
   if (!trimmed) return 'Data'
-  if (/gb|mb/i.test(trimmed)) return trimmed.replace(/\s+/g, '')
+
+  const unitMatch = trimmed.match(/^([\d,.]+)\s*(GB|MB)$/i)
+  if (unitMatch) {
+    const value = Number(unitMatch[1].replace(/,/g, ''))
+    if (Number.isFinite(value)) {
+      const unit = unitMatch[2].toUpperCase()
+      const normalizedValue = (amount: number) => String(Number(amount.toFixed(3)))
+      if (unit === 'MB' && value >= 1000) return `${normalizedValue(value / 1000)}GB`
+      return `${normalizedValue(value)}${unit}`
+    }
+  }
 
   const numeric = Number(trimmed)
   if (Number.isFinite(numeric)) {
