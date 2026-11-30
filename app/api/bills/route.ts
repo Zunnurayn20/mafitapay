@@ -845,10 +845,10 @@ async function handleBillPayment(req: Request) {
     ? 'label' in selectedRoutedPlan ? selectedRoutedPlan.label : selectedRoutedPlan.size
     : null
   const routeKind = selectedRoutedPlan && selectedRoutedPlanType && selectedRoutedPlanSize
-    ? normalizeSmePlanValidity(selectedRoutedPlan.validity) === 'days:30'
-      ? 'monthly' as const
-      : selectedRoutedPlanType === 'SME' || selectedRoutedPlanType === 'SME2'
-        ? 'sme' as const
+    ? selectedRoutedPlanType === 'SME' || selectedRoutedPlanType === 'SME2'
+      ? 'sme' as const
+      : normalizeSmePlanValidity(selectedRoutedPlan.validity) === 'days:30'
+        ? 'monthly' as const
         : null
     : null
   if (

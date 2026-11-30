@@ -468,13 +468,26 @@ function applyBardetechPricing(plans: BardetechPlan[], rules: PricingRuleRecord[
       },
       plan.wholesaleNgn,
     )
+    const sizeMatch = plan.size.trim().toLowerCase().replace(/\s+/g, '').match(/^(\d+(?:\.\d+)?)(gb|g|mb|m)$/)
+    const sizeMb = sizeMatch
+      ? Number((Number(sizeMatch[1]) * (sizeMatch[2].startsWith('g') ? 1000 : 1)).toFixed(4))
+      : null
+    // This Bardetech bundle is sold alongside an ASBDATA 5GB option. Keep its effective
+    // customer price at or above Bardetech's current wholesale cost, even if an old manual
+    // price override is stale after a provider price change.
+    const enforceMtnFiveGbSmeCostFloor = network.toLowerCase() === 'mtn'
+      && sizeMb === 5000
+      && (planTypeNormalized === 'SME' || planTypeNormalized === 'SME2')
+    const retailNgn = enforceMtnFiveGbSmeCostFloor
+      ? Math.max(priced.retailNgn, priced.costNgn)
+      : priced.retailNgn
     return {
       ...plan,
       network,
       planTypeNormalized,
       costNgn: priced.costNgn,
-      marginNgn: priced.marginNgn,
-      retailNgn: priced.retailNgn,
+      marginNgn: retailNgn - priced.costNgn,
+      retailNgn,
       manualRetailNgn: priced.manualRetailNgn,
       ruleId: priced.ruleId,
     }
