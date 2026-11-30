@@ -2242,6 +2242,7 @@ function initSchema(db: DatabaseSync) {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       buys_enabled INTEGER NOT NULL DEFAULT 1,
       sells_enabled INTEGER NOT NULL DEFAULT 1,
+      quick_action_enabled INTEGER NOT NULL DEFAULT 1,
       minimum_sweep_usd REAL NOT NULL DEFAULT 5,
       updated_by TEXT,
       updated_at TEXT NOT NULL
@@ -2832,12 +2833,14 @@ function migrateSchema(db: DatabaseSync) {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       buys_enabled INTEGER NOT NULL DEFAULT 1,
       sells_enabled INTEGER NOT NULL DEFAULT 1,
+      quick_action_enabled INTEGER NOT NULL DEFAULT 1,
       minimum_sweep_usd REAL NOT NULL DEFAULT 5,
       updated_by TEXT,
       updated_at TEXT NOT NULL
     );
   `)
   ensureColumn(db, 'crypto_trading_settings', 'minimum_sweep_usd', 'REAL NOT NULL DEFAULT 5')
+  ensureColumn(db, 'crypto_trading_settings', 'quick_action_enabled', 'INTEGER NOT NULL DEFAULT 1')
   db.exec(`
     INSERT INTO crypto_trading_settings (id, buys_enabled, sells_enabled, minimum_sweep_usd, updated_at)
     VALUES (1, 1, 1, 5, '${new Date().toISOString()}')
@@ -9857,6 +9860,7 @@ export async function getCryptoAssetsForAdmin(): Promise<CryptoAsset[]> {
 export type CryptoTradingSettings = {
   buysEnabled: boolean
   sellsEnabled: boolean
+  quickActionEnabled: boolean
   minimumSweepUsd: number
   updatedBy?: string
   updatedAt: string
@@ -9865,47 +9869,50 @@ export type CryptoTradingSettings = {
 export async function getCryptoTradingSettings(): Promise<CryptoTradingSettings> {
   await ensureDbReady()
   if (isPostgresEnabled()) {
-    const result = await queryPostgres<{ buys_enabled: boolean; sells_enabled: boolean; minimum_sweep_usd: number | string; updated_by: string | null; updated_at: string }>(
-      'SELECT buys_enabled, sells_enabled, minimum_sweep_usd, updated_by, updated_at FROM crypto_trading_settings WHERE id = ? LIMIT 1', [1]
+    const result = await queryPostgres<{ buys_enabled: boolean; sells_enabled: boolean; quick_action_enabled: boolean; minimum_sweep_usd: number | string; updated_by: string | null; updated_at: string }>(
+      'SELECT buys_enabled, sells_enabled, quick_action_enabled, minimum_sweep_usd, updated_by, updated_at FROM crypto_trading_settings WHERE id = ? LIMIT 1', [1]
     )
     const row = result.rows[0]
     return row
-      ? { buysEnabled: Boolean(row.buys_enabled), sellsEnabled: Boolean(row.sells_enabled), minimumSweepUsd: Number(row.minimum_sweep_usd), updatedBy: row.updated_by ?? undefined, updatedAt: row.updated_at }
-      : { buysEnabled: true, sellsEnabled: true, minimumSweepUsd: 5, updatedAt: new Date(0).toISOString() }
+      ? { buysEnabled: Boolean(row.buys_enabled), sellsEnabled: Boolean(row.sells_enabled), quickActionEnabled: Boolean(row.quick_action_enabled), minimumSweepUsd: Number(row.minimum_sweep_usd), updatedBy: row.updated_by ?? undefined, updatedAt: row.updated_at }
+      : { buysEnabled: true, sellsEnabled: true, quickActionEnabled: true, minimumSweepUsd: 5, updatedAt: new Date(0).toISOString() }
   }
-  const row = getDb().prepare('SELECT buys_enabled, sells_enabled, minimum_sweep_usd, updated_by, updated_at FROM crypto_trading_settings WHERE id = 1').get() as {
-    buys_enabled: number; sells_enabled: number; minimum_sweep_usd: number; updated_by: string | null; updated_at: string
+  const row = getDb().prepare('SELECT buys_enabled, sells_enabled, quick_action_enabled, minimum_sweep_usd, updated_by, updated_at FROM crypto_trading_settings WHERE id = 1').get() as {
+    buys_enabled: number; sells_enabled: number; quick_action_enabled: number; minimum_sweep_usd: number; updated_by: string | null; updated_at: string
   } | undefined
   return row
-    ? { buysEnabled: Boolean(row.buys_enabled), sellsEnabled: Boolean(row.sells_enabled), minimumSweepUsd: Number(row.minimum_sweep_usd), updatedBy: row.updated_by ?? undefined, updatedAt: row.updated_at }
-    : { buysEnabled: true, sellsEnabled: true, minimumSweepUsd: 5, updatedAt: new Date(0).toISOString() }
+    ? { buysEnabled: Boolean(row.buys_enabled), sellsEnabled: Boolean(row.sells_enabled), quickActionEnabled: Boolean(row.quick_action_enabled), minimumSweepUsd: Number(row.minimum_sweep_usd), updatedBy: row.updated_by ?? undefined, updatedAt: row.updated_at }
+    : { buysEnabled: true, sellsEnabled: true, quickActionEnabled: true, minimumSweepUsd: 5, updatedAt: new Date(0).toISOString() }
 }
 
-export async function updateCryptoTradingSettings(input: { buysEnabled?: boolean; sellsEnabled?: boolean; minimumSweepUsd?: number; updatedBy: string }) {
+export async function updateCryptoTradingSettings(input: { buysEnabled?: boolean; sellsEnabled?: boolean; quickActionEnabled?: boolean; minimumSweepUsd?: number; updatedBy: string }) {
   const current = await getCryptoTradingSettings()
   const next = {
     buysEnabled: input.buysEnabled ?? current.buysEnabled,
     sellsEnabled: input.sellsEnabled ?? current.sellsEnabled,
+    quickActionEnabled: input.quickActionEnabled ?? current.quickActionEnabled,
     minimumSweepUsd: input.minimumSweepUsd ?? current.minimumSweepUsd,
     updatedBy: input.updatedBy,
     updatedAt: new Date().toISOString(),
   }
   if (isPostgresEnabled()) {
     await queryPostgres(`
-      INSERT INTO crypto_trading_settings (id, buys_enabled, sells_enabled, minimum_sweep_usd, updated_by, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO crypto_trading_settings (id, buys_enabled, sells_enabled, quick_action_enabled, minimum_sweep_usd, updated_by, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (id) DO UPDATE SET buys_enabled = excluded.buys_enabled, sells_enabled = excluded.sells_enabled,
+        quick_action_enabled = excluded.quick_action_enabled,
         minimum_sweep_usd = excluded.minimum_sweep_usd,
         updated_by = excluded.updated_by, updated_at = excluded.updated_at
-    `, [1, next.buysEnabled, next.sellsEnabled, next.minimumSweepUsd, next.updatedBy, next.updatedAt])
+    `, [1, next.buysEnabled, next.sellsEnabled, next.quickActionEnabled, next.minimumSweepUsd, next.updatedBy, next.updatedAt])
   } else {
     getDb().prepare(`
-      INSERT INTO crypto_trading_settings (id, buys_enabled, sells_enabled, minimum_sweep_usd, updated_by, updated_at)
-      VALUES (1, ?, ?, ?, ?, ?)
+      INSERT INTO crypto_trading_settings (id, buys_enabled, sells_enabled, quick_action_enabled, minimum_sweep_usd, updated_by, updated_at)
+      VALUES (1, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET buys_enabled = excluded.buys_enabled, sells_enabled = excluded.sells_enabled,
+        quick_action_enabled = excluded.quick_action_enabled,
         minimum_sweep_usd = excluded.minimum_sweep_usd,
         updated_by = excluded.updated_by, updated_at = excluded.updated_at
-    `).run(next.buysEnabled ? 1 : 0, next.sellsEnabled ? 1 : 0, next.minimumSweepUsd, next.updatedBy, next.updatedAt)
+    `).run(next.buysEnabled ? 1 : 0, next.sellsEnabled ? 1 : 0, next.quickActionEnabled ? 1 : 0, next.minimumSweepUsd, next.updatedBy, next.updatedAt)
   }
   return next
 }

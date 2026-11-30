@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Bitcoin,
@@ -240,7 +240,34 @@ export function QuickActions() {
   const { openModal, setModalData } = useAppStore()
   const router = useRouter()
   const [moreOpen, setMoreOpen] = useState(false)
+  const [cryptoQuickActionEnabled, setCryptoQuickActionEnabled] = useState(true)
   const providers = useBillProviders()
+
+  useEffect(() => {
+    let active = true
+    const refreshCryptoQuickAction = async () => {
+      try {
+        const response = await fetch('/api/crypto/quick-action', { cache: 'no-store' })
+        const payload = await response.json()
+        if (active && response.ok && typeof payload?.data?.enabled === 'boolean') {
+          setCryptoQuickActionEnabled(payload.data.enabled)
+        }
+      } catch {
+        // Keep the last known value if the public settings request is temporarily unavailable.
+      }
+    }
+    const onFocus = () => void refreshCryptoQuickAction()
+    void refreshCryptoQuickAction()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshCryptoQuickAction()
+    }, 30_000)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [])
 
   const primaryProviders = useMemo(
     () =>
@@ -294,6 +321,7 @@ export function QuickActions() {
           tint={ACTION_META.crypto.tint}
           Icon={ACTION_META.crypto.icon}
           onClick={openCrypto}
+          disabled={!cryptoQuickActionEnabled}
           labelClassName={labelClassName}
         />
 
@@ -357,6 +385,7 @@ export function QuickActions() {
               tint={ACTION_META.crypto.tint}
               Icon={ACTION_META.crypto.icon}
               onClick={openCrypto}
+              disabled={!cryptoQuickActionEnabled}
             />
 
             <ActionTile

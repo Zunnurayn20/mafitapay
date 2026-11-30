@@ -329,7 +329,7 @@ export function AdminCatalogsSection({ workspace, submodule }: { workspace: Admi
             <div className="text-[11px] font-bold text-[var(--text)]">Global crypto controls</div>
             <div className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">Pause new buys or sells across every pair. Existing orders and deposit monitoring continue.</div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <ToggleField
               label="Crypto buys"
               hint={cryptoTradingSettings.buysEnabled ? 'Customers can start new crypto purchases.' : 'New crypto purchases are paused.'}
@@ -343,6 +343,13 @@ export function AdminCatalogsSection({ workspace, submodule }: { workspace: Admi
               checked={cryptoTradingSettings.sellsEnabled}
               disabled={savingCryptoSetting !== null}
               onChange={checked => void setCryptoTradingSetting('sellsEnabled', checked)}
+            />
+            <ToggleField
+              label="Crypto quick action"
+              hint={cryptoTradingSettings.quickActionEnabled ? 'Crypto stays available in dashboard Quick actions.' : 'The Crypto quick action is disabled; other crypto links and routes remain available.'}
+              checked={cryptoTradingSettings.quickActionEnabled}
+              disabled={savingCryptoSetting !== null}
+              onChange={checked => void setCryptoTradingSetting('quickActionEnabled', checked)}
             />
           </div>
           <div className="mt-4 border-t border-[var(--border)] pt-4">

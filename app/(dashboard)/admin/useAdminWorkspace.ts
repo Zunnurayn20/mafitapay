@@ -132,6 +132,7 @@ type CryptoMarketHealth = {
 type CryptoTradingSettings = {
   buysEnabled: boolean
   sellsEnabled: boolean
+  quickActionEnabled: boolean
   minimumSweepUsd: number
   updatedBy?: string
   updatedAt: string
@@ -240,8 +241,8 @@ export function useAdminWorkspace(section: AdminSection, submodule?: AdminSubmod
   const [authorized, setAuthorized] = useState(true)
   const [saving, setSaving] = useState<AdminKey | null>(null)
   const [savingCryptoPricing, setSavingCryptoPricing] = useState(false)
-  const [cryptoTradingSettings, setCryptoTradingSettings] = useState<CryptoTradingSettings>({ buysEnabled: true, sellsEnabled: true, minimumSweepUsd: 5, updatedAt: '' })
-  const [savingCryptoSetting, setSavingCryptoSetting] = useState<'buysEnabled' | 'sellsEnabled' | 'minimumSweepUsd' | null>(null)
+  const [cryptoTradingSettings, setCryptoTradingSettings] = useState<CryptoTradingSettings>({ buysEnabled: true, sellsEnabled: true, quickActionEnabled: true, minimumSweepUsd: 5, updatedAt: '' })
+  const [savingCryptoSetting, setSavingCryptoSetting] = useState<'buysEnabled' | 'sellsEnabled' | 'quickActionEnabled' | 'minimumSweepUsd' | null>(null)
   const [users, setUsers] = useState<User[]>([])
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [providerEvents, setProviderEvents] = useState<ProviderEvent[]>([])
@@ -467,7 +468,7 @@ export function useAdminWorkspace(section: AdminSection, submodule?: AdminSubmod
           if (!active) return
           const nextAssets = Array.isArray(loadedCryptoPricing) ? loadedCryptoPricing : []
           adoptPersistedCryptoPricing(nextAssets)
-          setCryptoTradingSettings(loadedTradingSettings ?? { buysEnabled: true, sellsEnabled: true, minimumSweepUsd: 5, updatedAt: '' })
+          setCryptoTradingSettings(loadedTradingSettings ?? { buysEnabled: true, sellsEnabled: true, quickActionEnabled: true, minimumSweepUsd: 5, updatedAt: '' })
           setDrafts(current => ({ ...current, assets: JSON.stringify(nextAssets, null, 2) }))
           return
         }
@@ -730,7 +731,7 @@ export function useAdminWorkspace(section: AdminSection, submodule?: AdminSubmod
     }
   }
 
-  async function setCryptoTradingSetting(key: 'buysEnabled' | 'sellsEnabled', value: boolean) {
+  async function setCryptoTradingSetting(key: 'buysEnabled' | 'sellsEnabled' | 'quickActionEnabled', value: boolean) {
     setSavingCryptoSetting(key)
     try {
       const response = await fetch('/api/admin/crypto-settings', {
@@ -744,7 +745,8 @@ export function useAdminWorkspace(section: AdminSection, submodule?: AdminSubmod
       const next = payload.data as CryptoTradingSettings
       setCryptoTradingSettings(next)
       primeAdminFetchCache('/api/admin/crypto-settings', next)
-      showToast(`${key === 'buysEnabled' ? 'Crypto buys' : 'Crypto sells'} ${value ? 'enabled' : 'paused'}.`)
+      const settingLabel = key === 'buysEnabled' ? 'Crypto buys' : key === 'sellsEnabled' ? 'Crypto sells' : 'Crypto quick action'
+      showToast(`${settingLabel} ${value ? 'enabled' : 'paused'}.`)
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Crypto trading setting could not be saved.', 'error')
     } finally {
