@@ -114,6 +114,7 @@ function ActionTile({
   tint,
   Icon,
   disabled,
+  showDisabledLabel = true,
   onClick,
   labelClassName = 'text-[var(--text2)]',
 }: {
@@ -121,6 +122,7 @@ function ActionTile({
   tint: string
   Icon: LucideIcon
   disabled?: boolean
+  showDisabledLabel?: boolean
   onClick: () => void
   labelClassName?: string
 }) {
@@ -139,7 +141,7 @@ function ActionTile({
       <span className={`text-center text-[11px] font-medium leading-tight ${labelClassName}`}>
         {label}
       </span>
-      {disabled ? (
+      {disabled && showDisabledLabel ? (
         <span className="text-[8px] font-semibold uppercase tracking-wide text-[var(--muted)]">Off</span>
       ) : null}
     </button>
@@ -322,6 +324,7 @@ export function QuickActions() {
           Icon={ACTION_META.crypto.icon}
           onClick={openCrypto}
           disabled={!cryptoQuickActionEnabled}
+          showDisabledLabel={false}
           labelClassName={labelClassName}
         />
 
@@ -386,6 +389,7 @@ export function QuickActions() {
               Icon={ACTION_META.crypto.icon}
               onClick={openCrypto}
               disabled={!cryptoQuickActionEnabled}
+              showDisabledLabel={false}
             />
 
             <ActionTile
