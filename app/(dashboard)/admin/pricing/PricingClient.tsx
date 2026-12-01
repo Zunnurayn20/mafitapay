@@ -494,6 +494,7 @@ export function PricingClient({
                 <option value="amigo">Amigo only</option>
                 <option value="asbdata">ASBDATA only</option>
                 <option value="bardetech">Bardetech only</option>
+                <option value="alrahuzdata">AlrahuzData only</option>
                 <option value="flutterwave">Flutterwave only</option>
               </AdminSelect>
             </label>
@@ -656,6 +657,7 @@ export function PricingClient({
             <option value="amigo">Amigo</option>
             <option value="asbdata">ASBDATA</option>
             <option value="bardetech">Bardetech</option>
+            <option value="alrahuzdata">AlrahuzData</option>
             <option value="flutterwave">Flutterwave</option>
           </AdminSelect>
           <AdminSelect
