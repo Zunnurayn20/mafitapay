@@ -354,6 +354,19 @@ export function AdminCatalogsSection({ workspace, submodule }: { workspace: Admi
           </div>
           <div className="mt-4 border-t border-[var(--border)] pt-4">
             <div className="mb-3">
+              <div className="text-[11px] font-bold text-[var(--text)]">Bank funding accounts</div>
+              <div className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">This only controls whether customers see the Flutterwave account card. Flutterwave account creation and deposits continue as before.</div>
+            </div>
+            <ToggleField
+              label="Show Flutterwave account"
+              hint={cryptoTradingSettings.flutterwaveAccountsVisible ? 'Flutterwave and BillStack account cards are shown.' : 'Only the BillStack account card is shown.'}
+              checked={cryptoTradingSettings.flutterwaveAccountsVisible}
+              disabled={savingCryptoSetting !== null}
+              onChange={checked => void setCryptoTradingSetting('flutterwaveAccountsVisible', checked)}
+            />
+          </div>
+          <div className="mt-4 border-t border-[var(--border)] pt-4">
+            <div className="mb-3">
               <div className="text-[11px] font-bold text-[var(--text)]">Global crypto pricing</div>
               <div className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">
                 Apply one buy margin and sell adjustment to every current crypto pair. You can still edit any pair separately below afterward.

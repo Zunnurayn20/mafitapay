@@ -101,6 +101,7 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
   const showToast = useAppStore(state => state.showToast)
   const openModal = useAppStore(state => state.openModal)
   const setModalData = useAppStore(state => state.setModalData)
+  const [flutterwaveAccountsVisible, setFlutterwaveAccountsVisible] = useState(false)
   const flutterwaveAccount = wallet?.virtualAccounts.find(item => item.provider === 'flutterwave' && item.isPermanent)
   const billstackAccount = wallet?.virtualAccounts.find(item => item.provider === 'billstack' && item.isPermanent)
   const [loadingProvider, setLoadingProvider] = useState<FundingProvider | null>(null)
@@ -137,6 +138,18 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
   }, [open])
 
   useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    void fetch('/api/wallet/deposit/account', { cache: 'no-store', credentials: 'include' })
+      .then(response => response.json())
+      .then(payload => {
+        if (!cancelled) setFlutterwaveAccountsVisible(payload?.success === true && payload?.data?.flutterwaveAccountsVisible === true)
+      })
+      .catch(() => { if (!cancelled) setFlutterwaveAccountsVisible(false) })
+    return () => { cancelled = true }
+  }, [open])
+
+  useEffect(() => {
     if (!open) {
       setExchangeDepositOptions([])
       return
@@ -160,7 +173,7 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
     return () => { cancelled = true }
   }, [open])
 
-  const hasAnyAccount = Boolean(flutterwaveAccount || billstackAccount)
+  const hasAnyAccount = Boolean(billstackAccount || (flutterwaveAccountsVisible && flutterwaveAccount))
 
   async function generatePermanentAccount(provider: FundingProvider) {
     if (provider === 'flutterwave' && !fundingAccountEligibility.eligible) {
@@ -385,11 +398,11 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
               </button>
             </div>
           </div>
-        ) : (
+        ) : flutterwaveAccountsVisible ? (
           <div className="rounded-xl border border-[rgba(202,165,96,0.18)] bg-[rgba(202,165,96,0.06)] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--text2)]">
             BillStack deposits have no fee. Flutterwave deposits incur a fee of up to ₦50. Wallet credit follows confirmed provider settlement.
           </div>
-        )}
+        ) : null}
 
         <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
           Fund via bank transfer
@@ -407,7 +420,7 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
                   ? 'Your BVN or NIN was rejected. Submit a valid BVN or NIN to unlock BillStack.'
                   : 'Submit a BVN or NIN to unlock BillStack.',
               })}
-          {flutterwaveAccount
+          {flutterwaveAccountsVisible && (flutterwaveAccount
             ? renderAccountCard(flutterwaveAccount)
             : renderGeneratePanel({
                 title: 'Flutterwave funding account',
@@ -415,7 +428,7 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
                 provider: 'flutterwave',
                 eligible: fundingAccountEligibility.eligible,
                 blockedMessage: fundingAccountEligibility.message,
-              })}
+              }))}
         </div>
         {hasAnyAccount && (
           <Button className="w-full rounded-xl py-3" onClick={() => { closeModal(); onClose() }}>

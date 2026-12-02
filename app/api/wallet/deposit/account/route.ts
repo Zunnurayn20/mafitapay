@@ -9,6 +9,7 @@ import {
   claimStaticVirtualAccountProvisioning,
   finishStaticVirtualAccountProvisioning,
   getWalletByUserId,
+  getCryptoTradingSettings,
   insertAuditLog,
 } from '@/lib/server/data'
 import type { Wallet } from '@/types'
@@ -17,6 +18,13 @@ import { sanitizeErrorForLogs } from '@/lib/utils'
 export const runtime = 'nodejs'
 
 const PALMPAY_LOGGING_ENABLED = false // disabled to focus on crypto deposit logs
+
+export async function GET() {
+  const user = await requireUser()
+  if (!user) return unauthorized()
+  const settings = await getCryptoTradingSettings()
+  return NextResponse.json({ data: { flutterwaveAccountsVisible: settings.flutterwaveAccountsVisible }, success: true })
+}
 
 function logDepositAccount(event: string, payload: Record<string, unknown>) {
   if (!PALMPAY_LOGGING_ENABLED) return
