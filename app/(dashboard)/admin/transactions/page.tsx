@@ -103,7 +103,7 @@ export default async function AdminTransactionsPage({
       >
         {filtered.length === 0 ? <AdminEmpty label="No transactions matched." /> : (
           <AdminTable>
-            <AdminThead columns={['Customer', 'Transaction', 'Provider', 'Amount', 'Status', 'Date', '']} />
+            <AdminThead columns={['Customer', 'Transaction', 'Provider', 'Amount', 'Balance before → after', 'Status', 'Date', '']} />
             <tbody className="divide-y divide-[var(--border)]">
               {filtered.map(row => (
                 <tr key={row.id} className={row.needsAttention ? 'bg-[rgba(196,52,26,.06)]' : 'hover:bg-[var(--clay)]'}>
@@ -125,6 +125,13 @@ export default async function AdminTransactionsPage({
                   <td className="px-4 py-3 text-xs text-[var(--text2)]">{row.provider || '—'}</td>
                   <td className={`px-4 py-3 font-mono font-semibold ${row.amount == null ? 'text-[var(--muted)]' : row.isCredit ? 'text-[var(--green2)]' : 'text-[var(--red2)]'}`}>
                     {row.amount == null ? '—' : `${row.isCredit ? '+' : ''}${formatNaira(row.amount)}`}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[var(--text2)]">
+                    {row.balanceBefore === null || row.balanceAfter === null ? '—' : (
+                      <span className="whitespace-nowrap font-mono">
+                        {formatNaira(row.balanceBefore)} <span className="text-[var(--muted)]">→</span> {formatNaira(row.balanceAfter)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <AdminStatusPill status={row.status} />

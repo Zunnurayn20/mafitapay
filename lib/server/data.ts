@@ -5206,6 +5206,53 @@ export async function getLedgerEntriesForTransaction(userId: string, transaction
   return rows.map(mapLedgerEntryRow)
 }
 
+export type LedgerEntryBalanceSnapshot = {
+  entry: LedgerEntry
+  balanceBefore: number
+  balanceAfter: number
+}
+
+/** Return historical account balances around each posting for selected transactions. */
+export async function getLedgerEntryBalanceSnapshots(
+  transactions: Array<{ userId: string; transactionId: string }>,
+): Promise<LedgerEntryBalanceSnapshot[]> {
+  const targets = transactions.filter(item => item.userId && item.transactionId)
+  const userIds = [...new Set(targets.map(item => item.userId))]
+  const transactionIds = [...new Set(targets.map(item => item.transactionId))]
+  if (!userIds.length || !transactionIds.length) return []
+  await ensureDbReady()
+
+  const userPlaceholders = userIds.map(() => '?').join(', ')
+  const transactionPlaceholders = transactionIds.map(() => '?').join(', ')
+  const sql = `
+    WITH running AS (
+      SELECT ledger_entries.*,
+        COALESCE(SUM(CASE WHEN direction = 'credit' THEN amount ELSE -amount END) OVER (
+          PARTITION BY user_id, asset, account
+          ORDER BY created_at ASC, id ASC
+          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        ), 0) AS balance_before
+      FROM ledger_entries
+      WHERE user_id IN (${userPlaceholders})
+    )
+    SELECT *, balance_before,
+      balance_before + CASE WHEN direction = 'credit' THEN amount ELSE -amount END AS balance_after
+    FROM running
+    WHERE transaction_id IN (${transactionPlaceholders})
+    ORDER BY user_id ASC, created_at ASC, id ASC
+  `
+  const params = [...userIds, ...transactionIds]
+  const rows = isPostgresEnabled()
+    ? (await queryPostgres<LedgerEntryRow & { balance_before: number | string; balance_after: number | string }>(sql, params)).rows
+    : getDb().prepare(sql).all(...params) as Array<LedgerEntryRow & { balance_before: number | string; balance_after: number | string }>
+
+  return rows.map(row => ({
+    entry: mapLedgerEntryRow(row),
+    balanceBefore: Number(row.balance_before),
+    balanceAfter: Number(row.balance_after),
+  }))
+}
+
 export async function listLedgerEntries(limit = 100): Promise<LedgerEntry[]> {
   await ensureDbReady()
   if (isPostgresEnabled()) return (await queryPostgres<LedgerEntryRow>('SELECT * FROM ledger_entries ORDER BY created_at DESC LIMIT ?', [limit])).rows.map(mapLedgerEntryRow)

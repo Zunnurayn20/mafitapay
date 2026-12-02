@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { requireAdminUser } from '@/lib/server/auth'
 import {
   getTotalWalletLiability,
+  getLedgerEntryBalanceSnapshots,
   getWalletsByUserIds,
   listAuditLogs,
   listDepositIntents,
@@ -70,6 +71,8 @@ export type AdminTransactionBoardRow = {
   failureReason: string | null
   createdAt: string
   needsAttention: boolean
+  balanceBefore: number | null
+  balanceAfter: number | null
 }
 
 export async function loadAdminTransactionBoard() {
@@ -86,6 +89,18 @@ export async function loadAdminTransactionBoard() {
   const txnById = new Map<string, { userId: string; transaction: Transaction }>()
   for (const row of [...recent, ...failed, ...pending, ...processing]) {
     txnById.set(row.transaction.id, row)
+  }
+
+  const ledgerSnapshots = await getLedgerEntryBalanceSnapshots(
+    [...txnById.values()].map(row => ({ userId: row.userId, transactionId: row.transaction.id })),
+  )
+  const balancesByTransaction = new Map<string, { before: number; after: number }>()
+  for (const snapshot of ledgerSnapshots) {
+    const entry = snapshot.entry
+    if (entry.asset !== 'NGN' || entry.account !== 'available' || !entry.transactionId) continue
+    const current = balancesByTransaction.get(entry.transactionId)
+    if (!current) balancesByTransaction.set(entry.transactionId, { before: snapshot.balanceBefore, after: snapshot.balanceAfter })
+    else current.after = snapshot.balanceAfter
   }
 
   const eventsByReference = new Map<string, ProviderEvent[]>()
@@ -134,6 +149,8 @@ export async function loadAdminTransactionBoard() {
       failureReason: providerEvent?.failureReason || (failed && txn.status === 'failed' ? 'Transaction marked failed' : null),
       createdAt: txn.createdAt,
       needsAttention: failed || stalePending,
+      balanceBefore: balancesByTransaction.get(txn.id)?.before ?? null,
+      balanceAfter: balancesByTransaction.get(txn.id)?.after ?? null,
     })
   }
 
@@ -157,6 +174,8 @@ export async function loadAdminTransactionBoard() {
       failureReason: event.failureReason || 'Provider event has no matching customer transaction',
       createdAt: event.createdAt,
       needsAttention: true,
+      balanceBefore: null,
+      balanceAfter: null,
     })
   }
 

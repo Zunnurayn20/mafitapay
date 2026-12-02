@@ -13,7 +13,7 @@ import { requireAdminPageUser } from '@/lib/server/admin-queries'
 import {
   getAnyTransactionById,
   getCryptoOrderByTransactionId,
-  getLedgerEntriesForTransaction,
+  getLedgerEntryBalanceSnapshots,
   getProviderEventsByReference,
   getUserById,
 } from '@/lib/server/data'
@@ -59,9 +59,9 @@ export default async function AdminTransactionDetailPage({
   const record = await getAnyTransactionById(id)
   if (!record) notFound()
 
-  const [customer, ledgerEntries, cryptoOrder] = await Promise.all([
+  const [customer, ledgerSnapshots, cryptoOrder] = await Promise.all([
     getUserById(record.userId),
-    getLedgerEntriesForTransaction(record.userId, record.transaction.id),
+    getLedgerEntryBalanceSnapshots([{ userId: record.userId, transactionId: record.transaction.id }]),
     record.transaction.type === 'crypto_buy' ? getCryptoOrderByTransactionId(record.transaction.id) : Promise.resolve(null),
   ])
   const metadata = safeMetadata(record.transaction)
@@ -75,6 +75,10 @@ export default async function AdminTransactionDetailPage({
     .filter((event, index, events) => events.findIndex(candidate => candidate.id === event.id) === index)
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
   const transaction = record.transaction
+  const ledgerEntries = ledgerSnapshots.map(snapshot => snapshot.entry)
+  const availableBalanceSnapshots = ledgerSnapshots.filter(snapshot => snapshot.entry.asset === 'NGN' && snapshot.entry.account === 'available')
+  const availableBalanceBefore = availableBalanceSnapshots[0]?.balanceBefore ?? null
+  const availableBalanceAfter = availableBalanceSnapshots.at(-1)?.balanceAfter ?? null
   const billProviderName = transaction.metadata?.providerName === 'asbdata' || transaction.metadata?.providerName === 'bardetech' || transaction.metadata?.providerName === 'alrahuzdata'
     ? transaction.metadata.providerName
     : null
@@ -222,6 +226,8 @@ export default async function AdminTransactionDetailPage({
             <Detail label="Created">{formatDate(transaction.createdAt)}</Detail>
             <Detail label="Transaction ID"><span className="font-mono text-xs">{transaction.id}</span></Detail>
             <Detail label="Fee">{formatNaira(transaction.fee)}</Detail>
+            <Detail label="Available balance before">{availableBalanceBefore === null ? 'Unavailable' : formatNaira(availableBalanceBefore)}</Detail>
+            <Detail label="Available balance after">{availableBalanceAfter === null ? 'Unavailable' : formatNaira(availableBalanceAfter)}</Detail>
             <Detail label="Recipient">{transaction.recipient || '—'}</Detail>
             <Detail label="Narration">{transaction.narration || '—'}</Detail>
             {metadata.map(item => (
@@ -253,14 +259,16 @@ export default async function AdminTransactionDetailPage({
           <div className="p-4 text-sm text-[var(--muted)]">No ledger entries are linked to this transaction.</div>
         ) : (
           <AdminTable>
-            <AdminThead columns={['Asset', 'Account', 'Direction', 'Amount', 'Description', 'Date']} />
+            <AdminThead columns={['Asset', 'Account', 'Direction', 'Amount', 'Balance before', 'Balance after', 'Description', 'Date']} />
             <tbody className="divide-y divide-[var(--border)]">
-              {ledgerEntries.map(entry => (
+              {ledgerSnapshots.map(({ entry, balanceBefore, balanceAfter }) => (
                 <tr key={entry.id} className="hover:bg-[var(--clay)]">
                   <td className="px-4 py-3 text-sm font-semibold text-[var(--text)]">{entry.asset}</td>
                   <td className="px-4 py-3 text-sm capitalize text-[var(--text2)]">{entry.account}</td>
                   <td className={`px-4 py-3 text-sm font-semibold capitalize ${entry.direction === 'credit' ? 'text-[var(--green2)]' : 'text-[var(--red2)]'}`}>{entry.direction}</td>
                   <td className="px-4 py-3 font-mono text-sm text-[var(--text)]">{entry.asset === 'NGN' ? formatNaira(entry.amount) : entry.amount.toLocaleString('en-NG')}</td>
+                  <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-[var(--text2)]">{entry.asset === 'NGN' ? formatNaira(balanceBefore) : balanceBefore.toLocaleString('en-NG')}</td>
+                  <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-[var(--text2)]">{entry.asset === 'NGN' ? formatNaira(balanceAfter) : balanceAfter.toLocaleString('en-NG')}</td>
                   <td className="px-4 py-3 text-sm text-[var(--muted)]">{entry.description || '—'}</td>
                   <td className="px-4 py-3 text-xs text-[var(--muted)]">{formatDate(entry.createdAt)}</td>
                 </tr>
