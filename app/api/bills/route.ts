@@ -99,6 +99,24 @@ function getPreferredSmeProvider(size: string): 'bardetech' | 'asbdata' {
 
 function normalizeSmePlanValidity(value: string) {
   const normalized = value.trim().toLowerCase().replace(/\s+/g, '')
+  const namedDurations: Record<string, number> = {
+    day: 1,
+    daily: 1,
+    week: 7,
+    weekly: 7,
+    fortnight: 14,
+    fortnightly: 14,
+    biweekly: 14,
+    month: 30,
+    monthly: 30,
+    quarter: 90,
+    quarterly: 90,
+    year: 365,
+    yearly: 365,
+    annually: 365,
+    annual: 365,
+  }
+  if (namedDurations[normalized] !== undefined) return `days:${namedDurations[normalized]}`
   const match = normalized.match(/(\d+(?:\.\d+)?)(hours?|hrs?|days?|dys?|weeks?|wks?|months?|mths?|years?|yrs?)/)
   if (!match) return normalized.replace(/days?/g, 'day').replace(/hours?/g, 'hour')
   const quantity = Number(match[1])
@@ -128,6 +146,7 @@ function getEquivalentPlanSize(candidate: EquivalentDataFallbackPlan) {
 }
 
 async function getEquivalentDataFallbackPlans(input: {
+  reference: string
   routeKind: 'sme' | 'monthly'
   network: string
   size: string
@@ -171,9 +190,16 @@ async function getEquivalentDataFallbackPlans(input: {
     if (input.routeKind === 'sme' && candidate.provider === input.excludeProvider && candidatePlanType === input.excludePlanType) reasons.push('same_provider_and_plan_type')
     if (reasons.length) {
       console.info('[bills] provider.fallback.candidate_skipped', JSON.stringify({
+        reference: input.reference,
+        requestedSize: input.size,
+        requestedValidity: input.validity,
         provider: candidate.provider,
         planId: candidate.plan.planId,
+        size: getEquivalentPlanSize(candidate),
+        validity: candidate.plan.validity,
         planType: candidatePlanType,
+        costNgn: candidate.plan.costNgn,
+        retailNgn: candidate.plan.retailNgn,
         reasons,
       }))
       return false
@@ -181,6 +207,7 @@ async function getEquivalentDataFallbackPlans(input: {
     return true
   })
   console.info('[bills] provider.fallback.candidates', JSON.stringify({
+    reference: input.reference,
     network: input.network,
     size: input.size,
     validity: input.validity,
@@ -862,6 +889,7 @@ async function handleBillPayment(req: Request) {
   ) {
     const primaryFailure = providerResult
     const alternatives = await getEquivalentDataFallbackPlans({
+      reference: ref,
       routeKind,
       network: selectedRoutedPlan.network,
       size: selectedRoutedPlanSize,
