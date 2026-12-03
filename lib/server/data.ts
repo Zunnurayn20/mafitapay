@@ -5976,7 +5976,17 @@ export async function applyInternalWalletTransfer(input: {
 export async function resolvePendingTransaction(
   userId: string,
   transactionId: string,
-  outcome: 'success' | 'failed'
+  outcome: 'success' | 'failed',
+  options?: {
+    allowProcessing?: boolean
+    audit?: {
+      actorUserId: string
+      action: string
+      entityType: string
+      entityId: string
+      metadata?: Record<string, unknown>
+    }
+  },
 ): Promise<{ wallet: Wallet; transaction: Transaction } | null> {
   await ensureDbReady()
   if (isPostgresEnabled()) {
@@ -5986,7 +5996,8 @@ export async function resolvePendingTransaction(
       const walletRow = walletResult.rows[0]
       const transactionRow = transactionResult.rows[0]
       if (!walletRow || !transactionRow) return null
-      if (transactionRow.status !== 'pending') return { wallet: null, transaction: mapTransactionRow(transactionRow) }
+      const isUnsettled = transactionRow.status === 'pending' || (options?.allowProcessing && transactionRow.status === 'processing')
+      if (!isUnsettled) return { wallet: null, transaction: mapTransactionRow(transactionRow) }
       const balancesResult = await queryPostgresClient<{ asset: string; account: string; balance: string }>(client, `SELECT COALESCE(asset, 'NGN') AS asset, account, COALESCE(SUM(CASE WHEN direction = 'credit' THEN amount ELSE -amount END), 0) AS balance FROM ledger_entries WHERE user_id = ? GROUP BY COALESCE(asset, 'NGN'), account`, [userId])
       const balances: AssetBalanceSummary = { NGN: { available: 0, locked: 0 }, RESERVE: { available: 0, locked: 0 } }
       for (const row of balancesResult.rows) {
@@ -6014,6 +6025,16 @@ export async function resolvePendingTransaction(
       if (balances[asset].available < 0 || balances[asset].locked < 0) throw new Error('Invalid wallet state during settlement')
       await queryPostgresClient(client, 'UPDATE wallets SET balance = ?, locked_balance = ? WHERE user_id = ?', [balances.NGN.available, balances.NGN.locked, userId])
       const updated = await queryPostgresClient<TransactionRow>(client, 'UPDATE transactions SET status = ? WHERE id = ? AND user_id = ? RETURNING *', [outcome, transactionId, userId])
+      if (options?.audit) {
+        await queryPostgresClient(client, `
+          INSERT INTO audit_logs (id, user_id, actor_user_id, action, entity_type, entity_id, metadata, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          `audit_${randomBytes(6).toString('hex')}`, userId, options.audit.actorUserId,
+          options.audit.action, options.audit.entityType, options.audit.entityId,
+          options.audit.metadata ? JSON.stringify(options.audit.metadata) : null, now,
+        ])
+      }
       return { wallet: buildWalletFromRow(walletRow, balances), transaction: mapTransactionRow(updated.rows[0] ?? transactionRow) }
     })
     if (!settled) return null
@@ -6040,7 +6061,8 @@ export async function resolvePendingTransaction(
       return null
     }
 
-    if (transactionRow.status !== 'pending') {
+    const isUnsettled = transactionRow.status === 'pending' || (options?.allowProcessing && transactionRow.status === 'processing')
+    if (!isUnsettled) {
       const wallet = buildWalletFromRow(walletRow, calculateWalletBalances(db, userId))
       const transaction = await getTransactionById(userId, transactionId)
       db.exec('ROLLBACK')
@@ -6150,6 +6172,21 @@ export async function resolvePendingTransaction(
     syncWalletSnapshot(db, userId, nextBalances)
     db.prepare('UPDATE transactions SET status = ? WHERE id = ? AND user_id = ?')
       .run(outcome, transactionId, userId)
+    if (options?.audit) {
+      db.prepare(`
+        INSERT INTO audit_logs (id, user_id, actor_user_id, action, entity_type, entity_id, metadata, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        `audit_${randomBytes(6).toString('hex')}`,
+        userId,
+        options.audit.actorUserId,
+        options.audit.action,
+        options.audit.entityType,
+        options.audit.entityId,
+        options.audit.metadata ? JSON.stringify(options.audit.metadata) : null,
+        new Date().toISOString(),
+      )
+    }
 
     db.exec('COMMIT')
 

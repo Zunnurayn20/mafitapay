@@ -20,6 +20,7 @@ import {
 import { getActualNativeFee, getPlatformCryptoCost, getProviderFeeEstimate } from '@/lib/server/crypto-platform-cost'
 import { getCryptoDisplaySymbolFromPairId } from '@/lib/crypto-symbols'
 import { AdminBillStatusCheck } from '@/components/admin/AdminBillStatusCheck'
+import { AdminManualTransactionResolve } from '@/components/admin/AdminManualTransactionResolve'
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -86,6 +87,9 @@ export default async function AdminTransactionDetailPage({
     && (transaction.type === 'data' || transaction.type === 'airtime')
     && transaction.metadata?.settlementKind === 'provider_bill'
     && billProviderName !== null
+  const canManuallyResolveProviderBill = ['pending', 'processing'].includes(transaction.status)
+    && transaction.metadata?.settlementKind === 'provider_bill'
+    && transaction.metadata?.settlementFlow === 'release_locked'
   const isCredit = ['deposit', 'transfer_in', 'crypto_sell', 'referral_bonus', 'reward_bonus', 'admin_credit', 'p2p_deposit'].includes(transaction.type)
   const platformCost = cryptoOrder?.side === 'buy' ? getPlatformCryptoCost(cryptoOrder) : null
   const providerFees = cryptoOrder?.side === 'buy' ? getProviderFeeEstimate(cryptoOrder) : []
@@ -150,6 +154,17 @@ export default async function AdminTransactionDetailPage({
               && transaction.metadata.providerReference !== transaction.reference
               ? <AdminBillStatusCheck transactionId={transaction.id} providerName={billProviderName} />
               : <p className="text-sm text-[var(--muted)]">{billProviderName === 'asbdata' ? 'ASBDATA' : 'Bardetech'} did not return a provider transaction ID for this request. Automatic lookup is unavailable for this purchase; support may need to confirm it directly with the provider.</p>}
+          </div>
+        </AdminPageCard>
+      ) : null}
+
+      {canManuallyResolveProviderBill ? (
+        <AdminPageCard
+          title="Manual status fallback"
+          description="For a provider outcome that automatic status checks could not confirm. The decision and reason are recorded in the audit log."
+        >
+          <div className="p-4">
+            <AdminManualTransactionResolve transactionId={transaction.id} />
           </div>
         </AdminPageCard>
       ) : null}
