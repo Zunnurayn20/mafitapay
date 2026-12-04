@@ -117,6 +117,17 @@ function normalizeSmePlanValidity(value: string) {
     annual: 365,
   }
   if (namedDurations[normalized] !== undefined) return `days:${namedDurations[normalized]}`
+  // Some Alrahuz catalog rows describe monthly plans with a day range, and some return
+  // the range in reverse order (for example, "30 to 21days VALIDITY"). Treat a range
+  // whose upper bound is 28–31 days as a 30-day plan so it can join monthly fallback routes.
+  const dayRange = normalized.match(/(\d+(?:\.\d+)?)(?:to|[-–—])(\d+(?:\.\d+)?)(days?|dys?)/)
+  if (dayRange) {
+    const first = Number(dayRange[1])
+    const second = Number(dayRange[2])
+    const lower = Math.min(first, second)
+    const upper = Math.max(first, second)
+    if (lower <= 30 && upper >= 28 && upper <= 31) return 'days:30'
+  }
   const match = normalized.match(/(\d+(?:\.\d+)?)(hours?|hrs?|days?|dys?|weeks?|wks?|months?|mths?|years?|yrs?)/)
   if (!match) return normalized.replace(/days?/g, 'day').replace(/hours?/g, 'hour')
   const quantity = Number(match[1])
