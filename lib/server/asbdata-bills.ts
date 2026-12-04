@@ -159,16 +159,18 @@ function normalizeTransactionStatus(value: unknown): AsbdataTransactionLookup['s
 }
 
 /**
- * Retrieve an existing ASBDATA data or airtime transaction. The published Postman collection
- * documents GET /api/data/{id} for both transaction-query operations. This never submits a vend.
+ * Retrieve an existing ASBDATA data or airtime transaction. ASBDATA exposes separate
+ * transaction resources for data and airtime; this never submits a vend.
  */
 export async function getAsbdataTransactionStatus(
   providerReference: string,
+  type: 'data' | 'airtime',
 ): Promise<AsbdataTransactionLookup> {
   const id = providerReference.trim()
   if (!id || id.length > 160 || /[/?#]/.test(id)) throw new Error('A valid ASBDATA transaction ID is required.')
 
-  const { status, json } = await asbdataRequest('GET', `/api/data/${encodeURIComponent(id)}`)
+  const resource = type === 'airtime' ? 'topup' : 'data'
+  const { status, json } = await asbdataRequest('GET', `/api/${resource}/${encodeURIComponent(id)}`)
   const envelope = isRecord(json) ? json : {}
   const data = isRecord(envelope.data) ? envelope.data : {}
   const transaction = isRecord(data.transaction) ? data.transaction : isRecord(envelope.transaction) ? envelope.transaction : data

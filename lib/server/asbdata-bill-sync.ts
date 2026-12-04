@@ -86,7 +86,7 @@ async function syncAsbdataBillOnce(reference: string, actorUserId?: string, opti
 
   let lookup: Awaited<ReturnType<typeof getAsbdataTransactionStatus>>
   try {
-    lookup = await getAsbdataTransactionStatus(providerReference)
+    lookup = await getAsbdataTransactionStatus(providerReference, transaction.type as 'data' | 'airtime')
   } catch (error) {
     await updatePendingTransactionMetadata(match.userId, transaction.id, {
       ...metadata,
