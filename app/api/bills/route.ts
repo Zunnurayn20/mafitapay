@@ -158,7 +158,7 @@ function getEquivalentPlanSize(candidate: EquivalentDataFallbackPlan) {
 
 async function getEquivalentDataFallbackPlans(input: {
   reference: string
-  routeKind: 'sme' | 'monthly'
+  routeKind: 'sme' | 'monthly' | 'gifting'
   network: string
   size: string
   validity: string
@@ -194,8 +194,10 @@ async function getEquivalentDataFallbackPlans(input: {
     if (normalizeSmePlanValidity(candidate.plan.validity) !== normalizeSmePlanValidity(input.validity)) reasons.push('validity')
     const candidatePlanType = getEquivalentPlanType(candidate)
     if (input.routeKind === 'sme' && candidatePlanType !== 'SME' && candidatePlanType !== 'SME2') reasons.push('plan_type')
+    if (input.routeKind === 'gifting' && candidatePlanType !== 'GIFTING') reasons.push('plan_type')
     if (candidate.plan.costNgn > input.retailNgn + 0.009) reasons.push('provider_cost_exceeds_sale')
-    if (input.routeKind === 'monthly' && Math.abs(candidate.plan.retailNgn - input.retailNgn) > 0.009) reasons.push('customer_price')
+    if ((input.routeKind === 'monthly' || input.routeKind === 'gifting')
+      && Math.abs(candidate.plan.retailNgn - input.retailNgn) > 0.009) reasons.push('customer_price')
     if (candidate.provider === input.excludeProvider && candidate.plan.planId === input.excludePlanId) reasons.push('already_selected')
     if (input.routeKind === 'monthly' && candidate.provider === input.excludeProvider) reasons.push('same_provider')
     if (input.routeKind === 'sme' && candidate.provider === input.excludeProvider && candidatePlanType === input.excludePlanType) reasons.push('same_provider_and_plan_type')
@@ -885,6 +887,8 @@ async function handleBillPayment(req: Request) {
   const routeKind = selectedRoutedPlan && selectedRoutedPlanType && selectedRoutedPlanSize
     ? selectedRoutedPlanType === 'SME' || selectedRoutedPlanType === 'SME2'
       ? 'sme' as const
+      : selectedRoutedPlanType === 'GIFTING'
+        ? 'gifting' as const
       : normalizeSmePlanValidity(selectedRoutedPlan.validity) === 'days:30'
         ? 'monthly' as const
         : null
@@ -911,7 +915,7 @@ async function handleBillPayment(req: Request) {
       excludePlanType: selectedRoutedPlanType ?? '',
     })
     if (alternatives.length > 0) {
-      const routeLabel = routeKind === 'sme' ? 'sme' : 'monthly'
+      const routeLabel = routeKind
       const primaryFailureEventId = `bill:${ref}:${expectedProvider}-${routeLabel}-fallback:${selectedRoutedPlan.planId}:${primaryFailure.rawStatus || 'FAILED'}`
       await recordProviderEvent({
         externalEventId: primaryFailureEventId,

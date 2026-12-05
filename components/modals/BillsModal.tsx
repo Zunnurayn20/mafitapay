@@ -274,7 +274,9 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
       && (bundle.planType?.toUpperCase() === 'SME' || bundle.planType?.toUpperCase() === 'SME2')
     const isMonthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
       && parseValidityDays(bundle.validity) === 30
-    if (!isSmeRoute && !isMonthlyRoute) {
+    const isGiftingRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+      && getPlanCategory(bundle).toUpperCase() === 'GIFTING'
+    if (!isSmeRoute && !isMonthlyRoute && !isGiftingRoute) {
       selected.add(bundle)
       continue
     }
