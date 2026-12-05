@@ -268,7 +268,9 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
   const seen = new Set<string>()
   const selected = new Set<BillDataBundle>()
   for (const bundle of sorted) {
-    const isSmeRoute = (bundle.provider === 'bardetech' || bundle.provider === 'asbdata' || bundle.provider === 'alrahuzdata')
+    // The purchase API supports cross-provider retries for Amigo SME plans too. Include Amigo
+    // here so its equivalent Airtel (and other network) SME options collapse into that route.
+    const isSmeRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
       && (bundle.planType?.toUpperCase() === 'SME' || bundle.planType?.toUpperCase() === 'SME2')
     const isMonthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
       && parseValidityDays(bundle.validity) === 30
