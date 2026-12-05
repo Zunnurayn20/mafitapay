@@ -96,6 +96,17 @@ function parseValidityDays(validity?: string): number | null {
   const text = validity?.toLowerCase().trim()
   if (!text) return null
 
+  // Alrahuz may emit the monthly window as "30 to 21days" (range order varies).
+  // Classify a day range ending around a month as 30 days so it appears under Monthly.
+  const dayRange = text.match(/(\d+(?:\.\d+)?)\s*(?:to|[-–—])\s*(\d+(?:\.\d+)?)\s*(?:days?|dys?)/)
+  if (dayRange) {
+    const first = Number(dayRange[1])
+    const second = Number(dayRange[2])
+    const lower = Math.min(first, second)
+    const upper = Math.max(first, second)
+    if (lower <= 30 && upper >= 28 && upper <= 31) return 30
+  }
+
   // Take the first number+unit pair; later brackets restate it rather than extending it.
   const match = text.match(/(\d+(?:\.\d+)?)\s*(hour|hrs|hr|day|dy|week|wk|month|mth|year|yr)/)
   if (match) {
