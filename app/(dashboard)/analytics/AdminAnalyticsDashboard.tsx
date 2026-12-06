@@ -219,7 +219,7 @@ export function AdminAnalyticsDashboard() {
       <section className="grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
         <Card className="p-4" pattern="soft">
           <SectionHeader title="14-Day Money Movement" detail="Successful customer transaction volume and wallet credits/debits, by UTC date." />
-          <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(15rem,.9fr)]">
+          <div className="mt-4">
             <div className="min-w-0">
               <div className="flex h-64 items-end gap-2 overflow-x-auto pb-2">
                 {data.daily.map(point => (
@@ -239,12 +239,12 @@ export function AdminAnalyticsDashboard() {
                 <Legend color="bg-[var(--red2)]" label="Wallet Debits" />
               </div>
             </div>
-            <div className="min-w-0 border-t border-[var(--border)] pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+            <div className="mt-5 min-w-0 border-t border-[var(--border)] pt-4">
               <SectionHeader title="Volume by Product" detail="All-time successful customer transaction amounts." />
               {volumeSlices.length === 0 ? (
                 <div className="mt-3"><EmptyAnalytics label="No successful transaction volume recorded." /></div>
               ) : (
-                <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem] xl:grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_8rem]">
+                <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
                   <div className="space-y-2">
                     {volumeSlices.map((item, index) => (
                       <div key={item.bucket} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-2">
