@@ -219,22 +219,63 @@ export function AdminAnalyticsDashboard() {
       <section className="grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
         <Card className="p-4" pattern="soft">
           <SectionHeader title="14-Day Money Movement" detail="Successful customer transaction volume and wallet credits/debits, by UTC date." />
-          <div className="mt-4 flex h-64 items-end gap-2 overflow-x-auto pb-2">
-            {data.daily.map(point => (
-              <div key={point.day} className="flex min-w-14 flex-1 flex-col items-center gap-2">
-                <div className="flex h-48 w-full items-end gap-1">
-                  <div className="flex-1 bg-[var(--gold)]" style={{ height: `${Math.max(4, (point.volume / maxDailyMovement) * 100)}%` }} title={`Transaction volume ${formatNgn(point.volume)}`} />
-                  <div className="flex-1 bg-[var(--green)]" style={{ height: `${Math.max(4, (point.moneyIn / maxDailyMovement) * 100)}%` }} title={`Wallet credits ${formatNgn(point.moneyIn)}`} />
-                  <div className="flex-1 bg-[var(--red2)]" style={{ height: `${Math.max(4, (point.moneyOut / maxDailyMovement) * 100)}%` }} title={`Wallet debits ${formatNgn(point.moneyOut)}`} />
-                </div>
-                <div className="text-center text-[9px] font-bold uppercase text-[var(--muted)]">{point.label}</div>
+          <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(15rem,.9fr)]">
+            <div className="min-w-0">
+              <div className="flex h-64 items-end gap-2 overflow-x-auto pb-2">
+                {data.daily.map(point => (
+                  <div key={point.day} className="flex min-w-14 flex-1 flex-col items-center gap-2">
+                    <div className="flex h-48 w-full items-end gap-1">
+                      <div className="flex-1 bg-[var(--gold)]" style={{ height: `${Math.max(4, (point.volume / maxDailyMovement) * 100)}%` }} title={`Transaction volume ${formatNgn(point.volume)}`} />
+                      <div className="flex-1 bg-[var(--green)]" style={{ height: `${Math.max(4, (point.moneyIn / maxDailyMovement) * 100)}%` }} title={`Wallet credits ${formatNgn(point.moneyIn)}`} />
+                      <div className="flex-1 bg-[var(--red2)]" style={{ height: `${Math.max(4, (point.moneyOut / maxDailyMovement) * 100)}%` }} title={`Wallet debits ${formatNgn(point.moneyOut)}`} />
+                    </div>
+                    <div className="text-center text-[9px] font-bold uppercase text-[var(--muted)]">{point.label}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2 text-[9px] font-bold uppercase tracking-[.8px] text-[var(--muted)]">
-            <Legend color="bg-[var(--gold)]" label="Volume" />
-            <Legend color="bg-[var(--green)]" label="Wallet Credits" />
-            <Legend color="bg-[var(--red2)]" label="Wallet Debits" />
+              <div className="mt-3 flex flex-wrap gap-2 text-[9px] font-bold uppercase tracking-[.8px] text-[var(--muted)]">
+                <Legend color="bg-[var(--gold)]" label="Volume" />
+                <Legend color="bg-[var(--green)]" label="Wallet Credits" />
+                <Legend color="bg-[var(--red2)]" label="Wallet Debits" />
+              </div>
+            </div>
+            <div className="min-w-0 border-t border-[var(--border)] pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+              <SectionHeader title="Volume by Product" detail="All-time successful customer transaction amounts." />
+              {volumeSlices.length === 0 ? (
+                <div className="mt-3"><EmptyAnalytics label="No successful transaction volume recorded." /></div>
+              ) : (
+                <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem] xl:grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_8rem]">
+                  <div className="space-y-2">
+                    {volumeSlices.map((item, index) => (
+                      <div key={item.bucket} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-2">
+                        <div className="truncate text-[9px] font-black uppercase text-[var(--text)]">{titleCase(item.bucket)}</div>
+                        <div className="h-2 overflow-hidden bg-[var(--clay)]">
+                          <div className="h-full" style={{ width: `${Math.max(1, (item.volume / maxBucketVolume) * 100)}%`, background: getVolumeColor(index) }} />
+                        </div>
+                        <div className="text-right text-[9px] font-bold text-[var(--muted)]">{formatNgn(item.volume)}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-3 sm:flex-col sm:justify-center">
+                    <div
+                      className="h-24 w-24 shrink-0 rounded-full border border-[var(--border)] shadow-[0_0_30px_rgba(0,0,0,.2)]"
+                      style={volumePieStyle}
+                      role="img"
+                      aria-label={`Pie chart showing product transaction volume totalling ${formatNgn(volumeTotal)}`}
+                    />
+                    <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-2 gap-y-1 sm:w-full sm:grid-cols-1">
+                      {volumeSlices.map((item, index) => (
+                        <div key={item.bucket} className="flex min-w-0 items-center gap-1" title={`${titleCase(item.bucket)}: ${formatNgn(item.volume)}`}>
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: getVolumeColor(index) }} />
+                          <span className="truncate text-[8px] font-bold text-[var(--muted)]">{titleCase(item.bucket)}</span>
+                          <span className="ml-auto text-[8px] font-black text-[var(--text)]">{Math.round(item.volume / volumeTotal * 100)}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </Card>
 
@@ -257,67 +298,6 @@ export function AdminAnalyticsDashboard() {
             <MiniStat label="Direct Credits" value={formatNumber(data.cryptoDeposits.direct)} />
             {data.cryptoDeposits.volumes.map(item => (
               <MiniStat key={`${item.asset}-${item.network}`} label={`${item.asset} · ${item.network}`} value={formatCrypto(item.amount)} />
-            ))}
-          </div>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-3">
-        <Card className="p-4 xl:col-span-2">
-          <SectionHeader title="Transaction Volume by Product" detail="Successful customer transaction amounts in NGN. Internal transfers are counted once; rewards and admin adjustments are excluded." />
-          {volumeSlices.length === 0 ? (
-            <div className="mt-4"><EmptyAnalytics label="No successful transaction volume recorded." /></div>
-          ) : (
-            <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-center">
-              <div className="space-y-3">
-                {data.byType.filter(item => item.volume > 0).map((item, index) => (
-                  <div key={item.bucket} className="grid gap-2 sm:grid-cols-[8rem_1fr_7rem] sm:items-center">
-                    <div className="text-[10px] font-black uppercase tracking-[.8px] text-[var(--text)]">{titleCase(item.bucket)}</div>
-                    <div className="h-3 overflow-hidden bg-[var(--clay)]">
-                      <div className="h-full" style={{ width: `${Math.max(1, (item.volume / maxBucketVolume) * 100)}%`, background: getVolumeColor(index) }} />
-                    </div>
-                    <div className="text-right text-[10px] font-bold text-[var(--muted)]">{formatNgn(item.volume)}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-col items-center gap-4">
-                <div
-                  className="h-40 w-40 rounded-full border border-[var(--border)] shadow-[0_0_40px_rgba(0,0,0,.25)]"
-                  style={volumePieStyle}
-                  role="img"
-                  aria-label={`Pie chart showing product transaction volume totalling ${formatNgn(volumeTotal)}`}
-                />
-                <div className="grid w-full grid-cols-2 gap-x-3 gap-y-2">
-                  {volumeSlices.map((item, index) => (
-                    <div key={item.bucket} className="flex min-w-0 items-center gap-1.5" title={`${titleCase(item.bucket)}: ${formatNgn(item.volume)}`}>
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: getVolumeColor(index) }} />
-                      <span className="truncate text-[9px] font-bold text-[var(--muted)]">{titleCase(item.bucket)}</span>
-                      <span className="ml-auto text-[9px] font-black text-[var(--text)]">{Math.round(item.volume / volumeTotal * 100)}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        <Card className="p-4">
-          <SectionHeader title="Provider Reliability" detail="All recorded provider events." />
-          <div className="mt-4 space-y-3">
-            {data.providerBreakdown.length === 0 ? (
-              <EmptyAnalytics label="No provider events recorded." />
-            ) : data.providerBreakdown.map(provider => (
-              <div key={provider.provider} className="border border-[var(--border)] bg-[var(--clay)] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[11px] font-black uppercase tracking-[.8px] text-[var(--text)]">{provider.provider}</div>
-                  <div className="text-[10px] font-bold text-[var(--muted)]">{provider.total} events</div>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <MiniStat label="Processed" value={formatNumber(provider.processed)} />
-                  <MiniStat label="Unprocessed" value={formatNumber(provider.pending)} />
-                  <MiniStat label="Failed" value={formatNumber(provider.failed)} danger={provider.failed > 0} />
-                </div>
-              </div>
             ))}
           </div>
         </Card>
