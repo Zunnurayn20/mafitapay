@@ -319,12 +319,10 @@ export function QuickActions() {
         })}
 
         <ActionTile
-          label="Crypto"
-          tint={ACTION_META.crypto.tint}
-          Icon={ACTION_META.crypto.icon}
-          onClick={openCrypto}
-          disabled={!cryptoQuickActionEnabled}
-          showDisabledLabel={false}
+          label="Stocks"
+          tint={ACTION_META.stocks.tint}
+          Icon={ACTION_META.stocks.icon}
+          onClick={openStocks}
           labelClassName={labelClassName}
         />
 
@@ -383,21 +381,14 @@ export function QuickActions() {
               )
             })}
 
-            <ActionTile
-              label="Crypto"
-              tint={ACTION_META.crypto.tint}
-              Icon={ACTION_META.crypto.icon}
-              onClick={openCrypto}
-              disabled={!cryptoQuickActionEnabled}
-              showDisabledLabel={false}
-            />
-
-            <ActionTile
-              label="Stocks"
-              tint={ACTION_META.stocks.tint}
-              Icon={ACTION_META.stocks.icon}
-              onClick={openStocks}
-            />
+            {cryptoQuickActionEnabled ? (
+              <ActionTile
+                label="Crypto"
+                tint={ACTION_META.crypto.tint}
+                Icon={ACTION_META.crypto.icon}
+                onClick={openCrypto}
+              />
+            ) : null}
 
             {moreProviders.map(provider => {
               const meta = ACTION_META[provider.id] || ACTION_META[provider.type] || {
