@@ -156,6 +156,15 @@ function getEquivalentPlanSize(candidate: EquivalentDataFallbackPlan) {
   return candidate.provider === 'amigo' ? candidate.plan.label : candidate.plan.size
 }
 
+function normalizeEquivalentNetwork(value: string) {
+  const normalized = value.trim().toLowerCase()
+  if (normalized.includes('mtn')) return 'mtn'
+  if (normalized.includes('airtel')) return 'airtel'
+  if (normalized.includes('glo')) return 'glo'
+  if (normalized.includes('9mobile') || normalized.includes('etisalat')) return '9mobile'
+  return normalized.replace(/[^a-z0-9]/g, '')
+}
+
 async function getEquivalentDataFallbackPlans(input: {
   reference: string
   routeKind: 'sme' | 'monthly' | 'gifting'
@@ -189,15 +198,14 @@ async function getEquivalentDataFallbackPlans(input: {
   ]
   const candidates = allCandidates.filter(candidate => {
     const reasons: string[] = []
-    if (candidate.plan.network.toLowerCase() !== input.network.toLowerCase()) reasons.push('network')
+    if (normalizeEquivalentNetwork(candidate.plan.network) !== normalizeEquivalentNetwork(input.network)) reasons.push('network')
     if (normalizeSmePlanSize(getEquivalentPlanSize(candidate)) !== normalizeSmePlanSize(input.size)) reasons.push('size')
     if (normalizeSmePlanValidity(candidate.plan.validity) !== normalizeSmePlanValidity(input.validity)) reasons.push('validity')
     const candidatePlanType = getEquivalentPlanType(candidate)
     if (input.routeKind === 'sme' && candidatePlanType !== 'SME' && candidatePlanType !== 'SME2') reasons.push('plan_type')
     if (input.routeKind === 'gifting' && candidatePlanType !== 'GIFTING') reasons.push('plan_type')
     if (candidate.plan.costNgn > input.retailNgn + 0.009) reasons.push('provider_cost_exceeds_sale')
-    if ((input.routeKind === 'monthly' || input.routeKind === 'gifting')
-      && Math.abs(candidate.plan.retailNgn - input.retailNgn) > 0.009) reasons.push('customer_price')
+    if (Math.abs(candidate.plan.retailNgn - input.retailNgn) > 0.009) reasons.push('customer_price')
     if (candidate.provider === input.excludeProvider && candidate.plan.planId === input.excludePlanId) reasons.push('already_selected')
     if (input.routeKind === 'monthly' && candidate.provider === input.excludeProvider) reasons.push('same_provider')
     if (input.routeKind === 'sme' && candidate.provider === input.excludeProvider && candidatePlanType === input.excludePlanType) reasons.push('same_provider_and_plan_type')
