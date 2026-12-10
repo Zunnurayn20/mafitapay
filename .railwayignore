@@ -23,7 +23,7 @@ test-results
 *.pem
 *:Zone.Identifier
 railway-package-*.zip
-railway-stage-*/
+railway-stage-*
 .tmp-*
 scripts/.tmp-*
 public/sample_data_sheet.jpg
