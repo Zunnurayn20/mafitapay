@@ -50,6 +50,28 @@ function safeMetadata(transaction: NonNullable<Awaited<ReturnType<typeof getAnyT
   })
 }
 
+function getTransactionRecipient(transaction: NonNullable<Awaited<ReturnType<typeof getAnyTransactionById>>>['transaction']) {
+  if (transaction.recipient?.trim()) return transaction.recipient.trim()
+
+  const metadata = transaction.metadata ?? {}
+  const destinationKeys = [
+    'account',
+    'walletAddress',
+    'depositAddress',
+    'recipientAddress',
+    'destinationAddress',
+    'phoneNumber',
+    'mobileNumber',
+  ]
+
+  for (const key of destinationKeys) {
+    const value = metadata[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+
+  return '—'
+}
+
 export default async function AdminTransactionDetailPage({
   params,
 }: {
@@ -76,6 +98,7 @@ export default async function AdminTransactionDetailPage({
     .filter((event, index, events) => events.findIndex(candidate => candidate.id === event.id) === index)
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
   const transaction = record.transaction
+  const transactionRecipient = getTransactionRecipient(transaction)
   const ledgerEntries = ledgerSnapshots.map(snapshot => snapshot.entry)
   const availableBalanceSnapshots = ledgerSnapshots.filter(snapshot => snapshot.entry.asset === 'NGN' && snapshot.entry.account === 'available')
   const availableBalanceBefore = availableBalanceSnapshots[0]?.balanceBefore ?? null
@@ -243,7 +266,7 @@ export default async function AdminTransactionDetailPage({
             <Detail label="Fee">{formatNaira(transaction.fee)}</Detail>
             <Detail label="Available balance before">{availableBalanceBefore === null ? 'Unavailable' : formatNaira(availableBalanceBefore)}</Detail>
             <Detail label="Available balance after">{availableBalanceAfter === null ? 'Unavailable' : formatNaira(availableBalanceAfter)}</Detail>
-            <Detail label="Recipient">{transaction.recipient || '—'}</Detail>
+            <Detail label="Recipient number / address">{transactionRecipient}</Detail>
             <Detail label="Narration">{transaction.narration || '—'}</Detail>
             {metadata.map(item => (
               <Detail key={item.key} label={item.label}>{item.value}</Detail>
