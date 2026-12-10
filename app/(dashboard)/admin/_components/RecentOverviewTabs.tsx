@@ -113,7 +113,19 @@ export function RecentOverviewTabs({
             <AdminThead columns={['Customer', 'Transaction', 'Amount', 'Status', 'Date']} />
             <tbody className="divide-y divide-[var(--border)]">
               {transactions.map(row => (
-                <tr key={row.id} className="hover:bg-[var(--clay)]">
+                <tr
+                  key={row.id}
+                  className="cursor-pointer hover:bg-[var(--clay)] focus-within:bg-[var(--clay)]"
+                  onClick={() => { window.location.href = `/admin/transactions/${encodeURIComponent(row.id)}` }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      window.location.href = `/admin/transactions/${encodeURIComponent(row.id)}`
+                    }
+                  }}
+                  tabIndex={0}
+                  aria-label={`Open transaction ${row.reference}`}
+                >
                   <td className="px-4 py-3">
                     <div className="font-semibold text-[var(--text)]">{row.customerName}</div>
                     <div className="text-xs text-[var(--muted)]">{row.customerContact}</div>
