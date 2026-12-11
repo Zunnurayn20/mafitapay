@@ -165,6 +165,11 @@ function getDataBundleGroup(bundle: { itemName: string; validity?: string }) {
   return 'special'
 }
 
+function isMonthlyRouteValidity(validity?: string) {
+  const days = parseValidityDays(validity)
+  return days === 30 || days === 31
+}
+
 function getDataBundleSubtitle(bundle: { itemName: string; label: string; validity?: string }) {
   const normalized = bundle.itemName
     .replace(/^mtn\s+/i, '')
@@ -254,7 +259,7 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
       ? Number((Number(sizeMatch[1]) * (sizeMatch[2].startsWith('g') ? 1000 : 1)).toFixed(4))
       : null
     const monthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
-      && parseValidityDays(bundle.validity) === 30
+      && isMonthlyRouteValidity(bundle.validity)
     const preferredProvider = monthlyRoute && megabytes === 1000 && Math.abs(bundle.amount - 500) <= 0.009
       ? 'amigo'
       : megabytes === 5000 ? 'bardetech' : 'asbdata'
@@ -273,7 +278,7 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
     const isSmeRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
       && (bundle.planType?.toUpperCase() === 'SME' || bundle.planType?.toUpperCase() === 'SME2')
     const isMonthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
-      && parseValidityDays(bundle.validity) === 30
+      && isMonthlyRouteValidity(bundle.validity)
     const isGiftingRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
       && getPlanCategory(bundle).toUpperCase() === 'GIFTING'
     if (!isSmeRoute && !isMonthlyRoute && !isGiftingRoute) {
@@ -285,7 +290,8 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
     const label = sizeMatch
       ? `${Number((Number(sizeMatch[1]) * (sizeMatch[2].startsWith('g') ? 1000 : 1)).toFixed(4))}mb`
       : normalizedLabel
-    const validityDays = parseValidityDays(bundle.validity)
+    const parsedValidityDays = parseValidityDays(bundle.validity)
+    const validityDays = parsedValidityDays === 31 ? 30 : parsedValidityDays
     const validity = validityDays === null
       ? (bundle.validity || '').trim().toLowerCase().replace(/\s+/g, '').replace(/days?/g, 'day').replace(/hours?/g, 'hour')
       : `days:${validityDays}`

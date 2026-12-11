@@ -137,7 +137,9 @@ function normalizeSmePlanValidity(value: string) {
       : unit.startsWith('month') || unit.startsWith('mth') ? quantity * 30
         : unit.startsWith('year') || unit.startsWith('yr') ? quantity * 365
           : quantity
-  return `days:${Number(days.toFixed(4))}`
+  // Providers commonly label the same monthly bundle as either 30 or 31 days.
+  // Treat 31-day catalogs as monthly for cross-provider retry matching.
+  return `days:${days === 31 ? 30 : Number(days.toFixed(4))}`
 }
 
 type EquivalentDataFallbackPlan =
