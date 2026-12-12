@@ -2841,6 +2841,17 @@ function migrateSchema(db: DatabaseSync) {
       updated_at TEXT NOT NULL
     );
   `)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS system_upgrade_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      enabled INTEGER NOT NULL DEFAULT 0,
+      updated_by TEXT,
+      updated_at TEXT NOT NULL
+    );
+    INSERT INTO system_upgrade_settings (id, enabled, updated_at)
+    VALUES (1, 0, '${new Date().toISOString()}')
+    ON CONFLICT(id) DO NOTHING;
+  `)
   ensureColumn(db, 'crypto_trading_settings', 'minimum_sweep_usd', 'REAL NOT NULL DEFAULT 5')
   ensureColumn(db, 'crypto_trading_settings', 'quick_action_enabled', 'INTEGER NOT NULL DEFAULT 1')
   ensureColumn(db, 'crypto_trading_settings', 'flutterwave_accounts_visible', 'INTEGER NOT NULL DEFAULT 0')
@@ -9952,6 +9963,52 @@ export type CryptoTradingSettings = {
   minimumSweepUsd: number
   updatedBy?: string
   updatedAt: string
+}
+
+export type SystemUpgradeSettings = {
+  enabled: boolean
+  updatedBy?: string
+  updatedAt: string
+}
+
+export async function getSystemUpgradeSettings(): Promise<SystemUpgradeSettings> {
+  await ensureDbReady()
+  if (isPostgresEnabled()) {
+    const result = await queryPostgres<{ enabled: boolean; updated_by: string | null; updated_at: string }>(
+      'SELECT enabled, updated_by, updated_at FROM system_upgrade_settings WHERE id = ? LIMIT 1', [1]
+    )
+    const row = result.rows[0]
+    return row
+      ? { enabled: Boolean(row.enabled), updatedBy: row.updated_by ?? undefined, updatedAt: row.updated_at }
+      : { enabled: false, updatedAt: new Date(0).toISOString() }
+  }
+  const row = getDb().prepare('SELECT enabled, updated_by, updated_at FROM system_upgrade_settings WHERE id = 1').get() as {
+    enabled: number; updated_by: string | null; updated_at: string
+  } | undefined
+  return row
+    ? { enabled: Boolean(row.enabled), updatedBy: row.updated_by ?? undefined, updatedAt: row.updated_at }
+    : { enabled: false, updatedAt: new Date(0).toISOString() }
+}
+
+export async function updateSystemUpgradeSettings(input: { enabled: boolean; updatedBy: string }): Promise<SystemUpgradeSettings> {
+  await ensureDbReady()
+  const updatedAt = new Date().toISOString()
+  if (isPostgresEnabled()) {
+    await queryPostgres(`
+      INSERT INTO system_upgrade_settings (id, enabled, updated_by, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET enabled = excluded.enabled,
+        updated_by = excluded.updated_by, updated_at = excluded.updated_at
+    `, [1, input.enabled, input.updatedBy, updatedAt])
+  } else {
+    getDb().prepare(`
+      INSERT INTO system_upgrade_settings (id, enabled, updated_by, updated_at)
+      VALUES (1, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled,
+        updated_by = excluded.updated_by, updated_at = excluded.updated_at
+    `).run(input.enabled ? 1 : 0, input.updatedBy, updatedAt)
+  }
+  return { enabled: input.enabled, updatedBy: input.updatedBy, updatedAt }
 }
 
 export async function getCryptoTradingSettings(): Promise<CryptoTradingSettings> {

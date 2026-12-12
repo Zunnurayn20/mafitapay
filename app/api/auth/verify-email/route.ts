@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { buildSessionPayload, createSession } from '@/lib/server/auth'
-import { activateUserAccount, consumeAuthRateLimitAttempt, consumeEmailVerificationToken, getUserById } from '@/lib/server/data'
+import { activateUserAccount, consumeAuthRateLimitAttempt, consumeEmailVerificationToken, getSystemUpgradeSettings, getUserById } from '@/lib/server/data'
 
 function getRequestIpAddress(req: Request) {
   const forwarded = req.headers.get('x-forwarded-for') ?? ''
@@ -8,6 +8,9 @@ function getRequestIpAddress(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if ((await getSystemUpgradeSettings()).enabled) {
+    return NextResponse.json({ error: 'System upgrade in progress. Email verification is temporarily paused.', success: false }, { status: 503 })
+  }
   const body = await req.json()
   const token = typeof body.token === 'string' ? body.token.trim() : ''
   const ipAddress = getRequestIpAddress(req)

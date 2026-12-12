@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { isAdminEmail } from '@/lib/admin-access'
 import { buildSessionPayload, createSession, requireUser, unauthorized } from '@/lib/server/auth'
 import {
   consumeAuthRateLimitAttempt,
@@ -7,6 +8,7 @@ import {
   getUserById,
   insertAuditLog,
   listDeviceLoginTokensForUser,
+  getSystemUpgradeSettings,
   revokeDeviceLoginTokenById,
   revokeDeviceLoginTokensForUser,
   rotateDeviceLoginToken,
@@ -86,6 +88,9 @@ export async function POST(req: Request) {
   if (!user || user.accountStatus !== 'active') {
     await revokeDeviceLoginTokenById(id)
     return invalidDeviceLogin()
+  }
+  if ((await getSystemUpgradeSettings()).enabled && !user.isAdmin && !isAdminEmail(user.email)) {
+    return NextResponse.json({ error: 'System upgrade in progress. Customer access is temporarily paused.', success: false }, { status: 503 })
   }
 
   const now = new Date()

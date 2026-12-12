@@ -18,6 +18,7 @@ import {
   getSessionByToken,
   getSessionsForUser,
   getSecuritySettingsByUserId,
+  getSystemUpgradeSettings,
   getTransactionsForUser,
   getUserByEmail,
   getUserById,
@@ -146,6 +147,10 @@ export async function getCurrentUser() {
 export async function requireUser() {
   const user = await getCurrentUser()
   if (!user) {
+    return null
+  }
+
+  if (!isAdminEmail(user.email) && !user.isAdmin && (await getSystemUpgradeSettings()).enabled) {
     return null
   }
 

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { verifyIdentityToken } from '@privy-io/node'
 import { createRemoteJWKSet } from 'jose'
 import { NextResponse } from 'next/server'
+import { isAdminEmail } from '@/lib/admin-access'
 import { sanitizeErrorForLogs } from '@/lib/utils'
 import { normalizePhone } from '@/lib/auth/validation'
 import { createSession } from '@/lib/server/auth'
@@ -12,6 +13,7 @@ import {
   createUser,
   getUserByEmail,
   getUserByPrivyId,
+  getSystemUpgradeSettings,
   linkPrivyIdentityToUser,
 } from '@/lib/server/data'
 
@@ -89,6 +91,15 @@ export async function POST(req: Request) {
     if (!email) {
       return NextResponse.json({ error: 'Use a verified email address in the Privy sign-in window.', success: false }, { status: 403 })
     }
+    const [upgradeSettings, linkedUser, emailUser] = await Promise.all([
+      getSystemUpgradeSettings(),
+      getUserByPrivyId(verifiedPrivyUser.id),
+      getUserByEmail(email),
+    ])
+    const existingUser = linkedUser ?? emailUser
+    if (upgradeSettings.enabled && !isAdminEmail(email) && !existingUser?.isAdmin) {
+      return NextResponse.json({ error: 'System upgrade in progress. Customer access is temporarily paused.', success: false }, { status: 503 })
+    }
     const emailLimit = await consumeAuthRateLimitAttempt({
       action: 'privy_auth',
       scopes: [`email:${email}`],
@@ -97,7 +108,7 @@ export async function POST(req: Request) {
     })
     if (!emailLimit.allowed) return tooManyRequests(emailLimit.retryAfterSeconds)
 
-    let user = await getUserByPrivyId(verifiedPrivyUser.id)
+    let user = linkedUser
     if (!user) {
       user = await getUserByEmail(email)
       if (!user && intent === 'register') {

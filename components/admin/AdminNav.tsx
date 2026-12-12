@@ -93,6 +93,7 @@ export const ADMIN_NAV_GROUPS = [
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },
       { href: '/admin/referrals', label: 'Referrals', icon: Network },
       { href: '/admin/audit-log', label: 'Audit log', icon: DatabaseZap },
+      { href: '/admin/system-upgrade', label: 'System upgrade', icon: Wrench },
       { href: '/admin/admins', label: 'Admins', icon: ShieldCheck },
     ],
   },

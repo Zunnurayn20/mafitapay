@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { buildSessionPayload, destroySession, getCurrentUser, loginUser } from '@/lib/server/auth'
+import { isAdminEmail } from '@/lib/admin-access'
 import {
   clearAuthRateLimitAttempts,
   consumeAuthRateLimitAttempt,
   createEmailVerificationToken,
   createUser,
+  getSystemUpgradeSettings,
+  getUserByEmail,
 } from '@/lib/server/data'
 import { deliverEmailVerification, getMafitaPayAppUrl, shouldExposeDevAuthLinks } from '@/lib/server/auth-delivery'
 import { EMAIL_RE, normalizePhone, PHONE_RE, isPasswordValid } from '@/lib/auth/validation'
@@ -46,6 +49,10 @@ export async function GET() {
     return NextResponse.json({ data: null, success: true })
   }
 
+  if (!isAdminEmail(user.email) && !user.isAdmin && (await getSystemUpgradeSettings()).enabled) {
+    return NextResponse.json({ data: null, success: true, maintenance: true }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
   return NextResponse.json({ data: await buildSessionPayload(user), success: true })
 }
 
@@ -84,6 +91,11 @@ export async function POST(req: Request) {
   }
 
   try {
+    const upgrade = await getSystemUpgradeSettings()
+    const existingUser = await getUserByEmail(email)
+    if (upgrade.enabled && !isAdminEmail(email) && !existingUser?.isAdmin) {
+      return NextResponse.json({ error: 'System upgrade in progress. Please try again shortly.', success: false }, { status: 503 })
+    }
     const data = await loginUser(email, password, {
       userAgent: req.headers.get('user-agent') ?? undefined,
       ipAddress: ipAddress || undefined,
@@ -102,6 +114,9 @@ export async function POST(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  if ((await getSystemUpgradeSettings()).enabled) {
+    return NextResponse.json({ error: 'System upgrade in progress. New registrations are temporarily paused.', success: false }, { status: 503 })
+  }
   const body = await req.json()
   const name = typeof body.name === 'string' ? body.name.trim() : ''
   const email = normalizeEmail(body.email)
