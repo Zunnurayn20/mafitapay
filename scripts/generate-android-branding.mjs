@@ -23,20 +23,6 @@ const iconSizes = {
   'mipmap-xxxhdpi': 192,
 }
 
-const splashSizes = {
-  drawable: [480, 320],
-  'drawable-port-mdpi': [320, 480],
-  'drawable-port-hdpi': [480, 800],
-  'drawable-port-xhdpi': [720, 1280],
-  'drawable-port-xxhdpi': [960, 1600],
-  'drawable-port-xxxhdpi': [1280, 1920],
-  'drawable-land-mdpi': [480, 320],
-  'drawable-land-hdpi': [800, 480],
-  'drawable-land-xhdpi': [1280, 720],
-  'drawable-land-xxhdpi': [1600, 960],
-  'drawable-land-xxxhdpi': [1920, 1280],
-}
-
 async function loadJimp() {
   try {
     const require = createRequire(import.meta.url)
@@ -69,19 +55,6 @@ async function generateWithJimp(Jimp) {
     }
   }
 
-  for (const [folder, [width, height]] of Object.entries(splashSizes)) {
-    const targetDir = path.join(resDir, folder)
-    await mkdir(targetDir, { recursive: true })
-    const logoSize = Math.round(Math.min(width, height) * 0.32)
-    const centeredLogo = squareLogo.clone().resize({ w: logoSize, h: logoSize })
-    const splash = new JimpClass({ width, height, color: brandBackground })
-    splash.composite(
-      centeredLogo,
-      Math.floor((width - logoSize) / 2),
-      Math.floor((height - logoSize) / 2),
-    )
-    await writeFile(path.join(targetDir, 'splash.png'), await splash.getBuffer(JimpMime.png))
-  }
 }
 
 /** Fallback: copy logo into icon slots (Android scales). Splash = solid dark with logo via PowerShell if available. */
@@ -171,7 +144,7 @@ await access(logoPath)
 const jimp = await loadJimp()
 if (jimp?.Jimp) {
   await generateWithJimp(jimp)
-  console.log('Generated MafitaPay Android icons and splash via jimp.')
+  console.log('Generated MafitaPay Android launcher icons via jimp.')
 } else {
   await generateFallback()
 }
@@ -184,3 +157,18 @@ const bgXml = `<?xml version="1.0" encoding="utf-8"?>
 `
 await mkdir(path.join(resDir, 'values'), { recursive: true })
 await writeFile(path.join(resDir, 'values', 'ic_launcher_background.xml'), bgXml)
+
+// Keep the Android system splash and Capacitor's startup overlay in sync with the brand.
+const powershellPath = process.env.SystemRoot
+  ? path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  : 'powershell.exe'
+const splashResult = spawnSync(powershellPath, [
+  '-NoProfile',
+  '-ExecutionPolicy', 'Bypass',
+  '-File', path.join(root, 'scripts', 'generate-android-splash.ps1'),
+], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 })
+if (splashResult.status === 0) {
+  console.log(String(splashResult.stdout).trim())
+} else {
+  console.warn('Native splash artwork was not regenerated; keeping the checked-in artwork.', splashResult.error?.message || splashResult.stderr || splashResult.stdout)
+}

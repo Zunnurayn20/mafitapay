@@ -27,7 +27,7 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      // Keep native splash until the web brand splash / app bootstrap hides it
+      // Keep the branded native splash visible until session restoration completes.
       launchShowDuration: 0,
       launchAutoHide: false,
       launchFadeOutDuration: 320,

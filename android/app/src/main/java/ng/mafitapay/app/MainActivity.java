@@ -25,6 +25,7 @@ import android.webkit.WebView;
 import android.util.Log;
 
 import androidx.annotation.RequiresApi;
+import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
 
 import com.getcapacitor.Bridge;
@@ -333,6 +334,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        SplashScreen.installSplashScreen(this);
         registerPlugin(BiometricAuthPlugin.class);
         registerPlugin(EmailAppPlugin.class);
         registerPlugin(SystemBarsPlugin.class);
