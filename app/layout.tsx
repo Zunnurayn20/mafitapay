@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from 'next'
 import { AppBootstrap } from '@/components/app/AppBootstrap'
 import { AppProviders } from '@/components/app/AppProviders'
+import { SystemUpgradeNotice } from '@/components/system/SystemUpgradeNotice'
+import { isAdminEmail } from '@/lib/admin-access'
+import { getCurrentUser } from '@/lib/server/auth'
+import { getSystemUpgradeSettings } from '@/lib/server/data'
 import './globals.css'
+
+export const dynamic = 'force-dynamic'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -33,7 +39,15 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const upgrade = await getSystemUpgradeSettings()
+  let showUpgradeNotice = false
+
+  if (upgrade.enabled) {
+    const user = await getCurrentUser()
+    showUpgradeNotice = !user || (!user.isAdmin && !isAdminEmail(user.email))
+  }
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -42,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AppProviders>
           <AppBootstrap />
-          <div id="app-root">{children}</div>
+          <div id="app-root">{showUpgradeNotice ? <SystemUpgradeNotice /> : children}</div>
         </AppProviders>
       </body>
     </html>
