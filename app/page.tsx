@@ -1,8 +1,11 @@
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/lib/server/auth'
+import { SplashScreen } from '@/components/auth/SplashScreen'
 
-/** Send app launches straight to the dashboard or sign-in; native Android owns the splash. */
+/** Branded handoff from the native launch splash into the user's destination. */
 export default async function Root() {
   const cookieStore = await cookies()
-  redirect(cookieStore.get('mfp_session')?.value ? '/dashboard' : '/login')
+  const user = await getCurrentUser()
+  const nextPath = user || cookieStore.get('mfp_session')?.value ? '/dashboard' : '/login'
+  return <SplashScreen nextPath={nextPath} />
 }

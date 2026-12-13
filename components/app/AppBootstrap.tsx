@@ -24,15 +24,6 @@ export function AppBootstrap() {
   }, [isAuthenticated])
 
   useEffect(() => {
-    // Hide native splash after startup JS is ready; the app shows its session loader if needed.
-    if (typeof window === 'undefined') return
-    const t = window.setTimeout(() => {
-      hideNativeSplashWhenReady()
-    }, isNativeApp() ? 400 : 0)
-    return () => window.clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
     if (!isNativeApp() || !authResolved) return
     hideNativeSplashWhenReady()
   }, [authResolved])
