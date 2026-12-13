@@ -1,5 +1,5 @@
-import { BrandSplash } from '@/components/auth/SplashScreen'
+import { FullScreenAppLoading } from '@/components/ui/RouteLoading'
 
 export default function Loading() {
-  return <BrandSplash />
+  return <FullScreenAppLoading title="Opening MafitaPay" detail="Loading your secure workspace." />
 }

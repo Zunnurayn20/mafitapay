@@ -16,7 +16,6 @@ import { Toast } from '@/components/ui/Toast'
 import { ModalManager } from '@/components/modals/ModalManager'
 import { KycRequiredModal } from '@/components/modals/KycRequiredModal'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
-import { BrandSplash } from '@/components/auth/SplashScreen'
 import { FullScreenAppLoading } from '@/components/ui/RouteLoading'
 import { BiometricGate } from '@/components/native/BiometricGate'
 
@@ -408,8 +407,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [authResolved, isAuthenticated, isAdminUser, router])
 
   if (!authResolved) {
-    // Keep the same brand splash as app entry — do not show a second "restoring session" logo screen.
-    return <BrandSplash />
+    return <FullScreenAppLoading title="Checking your session" detail="Your wallet will open as soon as we confirm your sign-in." />
   }
 
   if (!isAuthenticated) return null
