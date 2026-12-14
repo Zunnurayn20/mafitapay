@@ -1,3 +1,5 @@
+import { BrandSplash } from '@/components/auth/SplashScreen'
+
 export default function Loading() {
-  return <div className="min-h-screen bg-black" aria-busy="true" />
+  return <BrandSplash />
 }
