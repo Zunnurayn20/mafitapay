@@ -1237,7 +1237,7 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
             >
               Back
             </button>
-            <Button onClick={() => void confirm()} className="flex-1 py-3.5">
+            <Button type="button" onClick={() => void confirm()} className="flex-1 py-3.5">
               Continue →
             </Button>
           </div>
