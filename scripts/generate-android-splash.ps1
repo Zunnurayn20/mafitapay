@@ -11,22 +11,24 @@ $greenBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::From
 $tagBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 178, 169, 157))
 
 function Draw-Wordmark($graphics, [float]$centerX, [float]$top, [float]$scale, [bool]$tagline) {
-    $font = New-Object System.Drawing.Font('Segoe UI', (24 * $scale), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-    $tagFont = New-Object System.Drawing.Font('Segoe UI', (10 * $scale), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+    $font = New-Object System.Drawing.Font('Segoe UI', (19 * $scale), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+    $tagFont = New-Object System.Drawing.Font('Segoe UI', (9 * $scale), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+    $format = [System.Drawing.StringFormat]::GenericTypographic
     $first = 'Mafita'
     $second = 'Pay'
-    $firstSize = $graphics.MeasureString($first, $font)
-    $secondSize = $graphics.MeasureString($second, $font)
+    $firstSize = $graphics.MeasureString($first, $font, [System.Drawing.PointF]::Empty, $format)
+    $secondSize = $graphics.MeasureString($second, $font, [System.Drawing.PointF]::Empty, $format)
     $x = $centerX - (($firstSize.Width + $secondSize.Width) / 2)
-    $graphics.DrawString($first, $font, $goldBrush, $x, $top)
-    $graphics.DrawString($second, $font, $greenBrush, ($x + $firstSize.Width - (1 * $scale)), $top)
+    $graphics.DrawString($first, $font, $goldBrush, $x, $top, $format)
+    $graphics.DrawString($second, $font, $greenBrush, ($x + $firstSize.Width), $top, $format)
     if ($tagline) {
         $line = 'Wallet  |  Bills  |  Crypto  |  Stocks'
-        $lineSize = $graphics.MeasureString($line, $tagFont)
-        $graphics.DrawString($line, $tagFont, $tagBrush, ($centerX - $lineSize.Width / 2), ($top + $font.Height + (4 * $scale)))
+        $lineSize = $graphics.MeasureString($line, $tagFont, [System.Drawing.PointF]::Empty, $format)
+        $graphics.DrawString($line, $tagFont, $tagBrush, ($centerX - $lineSize.Width / 2), ($top + $font.Height + (4 * $scale)), $format)
     }
     $font.Dispose()
     $tagFont.Dispose()
+    $format.Dispose()
 }
 
 function Save-Splash([int]$width, [int]$height, [string]$path) {
@@ -37,9 +39,11 @@ function Save-Splash([int]$width, [int]$height, [string]$path) {
     $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $shortSide = [Math]::Min($width, $height)
     $scale = $shortSide / 320.0
-    $logoSide = $shortSide * 0.28
-    $wordHeight = 24 * $scale + 10 * $scale + 4 * $scale
-    $gap = 14 * $scale
+    # Match the web splash's 68px mark, 22px wordmark, 11px tagline, and generous spacing.
+    # The source is sized in logical pixels, so a phone's center-crop does not inflate the logo.
+    $logoSide = $shortSide * 0.19
+    $wordHeight = 19 * $scale + 9 * $scale + 4 * $scale
+    $gap = 18 * $scale
     $totalHeight = $logoSide + $gap + $wordHeight
     $logoX = ($width - $logoSide) / 2
     $logoY = ($height - $totalHeight) / 2
@@ -51,17 +55,17 @@ function Save-Splash([int]$width, [int]$height, [string]$path) {
 }
 
 $splashTargets = @(
-    @{ Folder = 'drawable'; Width = 480; Height = 320 },
-    @{ Folder = 'drawable-port-mdpi'; Width = 320; Height = 480 },
-    @{ Folder = 'drawable-port-hdpi'; Width = 480; Height = 800 },
-    @{ Folder = 'drawable-port-xhdpi'; Width = 720; Height = 1280 },
-    @{ Folder = 'drawable-port-xxhdpi'; Width = 960; Height = 1600 },
-    @{ Folder = 'drawable-port-xxxhdpi'; Width = 1280; Height = 1920 },
-    @{ Folder = 'drawable-land-mdpi'; Width = 480; Height = 320 },
-    @{ Folder = 'drawable-land-hdpi'; Width = 800; Height = 480 },
-    @{ Folder = 'drawable-land-xhdpi'; Width = 1280; Height = 720 },
-    @{ Folder = 'drawable-land-xxhdpi'; Width = 1600; Height = 960 },
-    @{ Folder = 'drawable-land-xxxhdpi'; Width = 1920; Height = 1280 }
+    @{ Folder = 'drawable'; Width = 360; Height = 780 },
+    @{ Folder = 'drawable-port-mdpi'; Width = 360; Height = 780 },
+    @{ Folder = 'drawable-port-hdpi'; Width = 540; Height = 1170 },
+    @{ Folder = 'drawable-port-xhdpi'; Width = 720; Height = 1560 },
+    @{ Folder = 'drawable-port-xxhdpi'; Width = 1080; Height = 2340 },
+    @{ Folder = 'drawable-port-xxxhdpi'; Width = 1440; Height = 3120 },
+    @{ Folder = 'drawable-land-mdpi'; Width = 780; Height = 360 },
+    @{ Folder = 'drawable-land-hdpi'; Width = 1170; Height = 540 },
+    @{ Folder = 'drawable-land-xhdpi'; Width = 1560; Height = 720 },
+    @{ Folder = 'drawable-land-xxhdpi'; Width = 2340; Height = 1080 },
+    @{ Folder = 'drawable-land-xxxhdpi'; Width = 3120; Height = 1440 }
 )
 
 foreach ($target in $splashTargets) {
@@ -69,17 +73,6 @@ foreach ($target in $splashTargets) {
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     Save-Splash $target.Width $target.Height (Join-Path $folder 'splash.png')
 }
-
-$brandingFolder = Join-Path $resDir 'drawable-nodpi'
-New-Item -ItemType Directory -Force -Path $brandingFolder | Out-Null
-$branding = New-Object System.Drawing.Bitmap(900, 180)
-$brandingGraphics = [System.Drawing.Graphics]::FromImage($branding)
-$brandingGraphics.Clear([System.Drawing.Color]::Transparent)
-$brandingGraphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-Draw-Wordmark $brandingGraphics 450 20 2.3 $true
-$brandingGraphics.Dispose()
-$branding.Save((Join-Path $brandingFolder 'splash_branding.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-$branding.Dispose()
 
 $logo.Dispose()
 $goldBrush.Dispose()
