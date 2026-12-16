@@ -27,8 +27,10 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      // Keep the branded native splash visible until session restoration completes.
-      launchShowDuration: 0,
+      // A zero duration makes Capacitor skip its overlay entirely, exposing the blank WebView
+      // while the remote app starts. Keep the native artwork over the first WebView frame until
+      // AppBootstrap hides it after session restoration.
+      launchShowDuration: 500,
       launchAutoHide: false,
       launchFadeOutDuration: 320,
       backgroundColor: '#0c0907',
