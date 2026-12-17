@@ -55,6 +55,7 @@ export async function POST(req: Request) {
     pushDelivered: 0,
     pushFailed: 0,
     pushNoDevice: 0,
+    pushFailureReasons: {} as Record<string, number>,
   }
 
   for (let start = 0; start < users.length; start += 8) {
@@ -68,8 +69,21 @@ export async function POST(req: Request) {
       if (result.pushDelivered) totals.pushDelivered += 1
       else if (result.pushFailed) totals.pushFailed += 1
       else totals.pushNoDevice += 1
+      for (const code of result.pushFailureCodes) {
+        totals.pushFailureReasons[code] = (totals.pushFailureReasons[code] ?? 0) + 1
+      }
     }
   }
+
+  console.info('[announcements] delivery summary', JSON.stringify({
+    activeUsers: totals.activeUsers,
+    emailDelivered: totals.emailDelivered,
+    emailFailed: totals.emailFailed,
+    pushDelivered: totals.pushDelivered,
+    pushFailed: totals.pushFailed,
+    pushNoDevice: totals.pushNoDevice,
+    pushFailureReasons: totals.pushFailureReasons,
+  }))
 
   try {
     await insertAuditLog({
@@ -102,11 +116,14 @@ async function deliverAnnouncement(user: Awaited<ReturnType<typeof listUsers>>[n
       : Promise.resolve({ delivered: false, error: 'No email address is available.' }),
     getPushTokensByUserId(user.id).catch(error => {
       console.warn(`[announcements] token lookup failed for user=${user.id}:`, error instanceof Error ? error.message : error)
-      return []
+      return null
     }),
   ])
 
-  if (tokens.length === 0) return { inAppSaved, emailDelivered: email.delivered, pushDelivered: false, pushFailed: false }
+  if (tokens === null) {
+    return { inAppSaved, emailDelivered: email.delivered, pushDelivered: false, pushFailed: true, pushFailureCodes: ['PUSH_TOKEN_LOOKUP_FAILED'] }
+  }
+  if (tokens.length === 0) return { inAppSaved, emailDelivered: email.delivered, pushDelivered: false, pushFailed: false, pushFailureCodes: [] as string[] }
 
   const attempts = await Promise.all(tokens.map(token => sendPushNotification({
     token: token.token,
@@ -119,10 +136,12 @@ async function deliverAnnouncement(user: Awaited<ReturnType<typeof listUsers>>[n
   ))
 
   const pushDelivered = attempts.some(attempt => attempt.delivered)
+  const pushFailureCodes = attempts.filter(attempt => !attempt.delivered).map(attempt => attempt.failureCode || 'FCM_UNKNOWN_ERROR')
   return {
     inAppSaved,
     emailDelivered: email.delivered,
     pushDelivered,
     pushFailed: !pushDelivered,
+    pushFailureCodes: pushDelivered ? [] : pushFailureCodes,
   }
 }

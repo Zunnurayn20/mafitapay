@@ -45,10 +45,9 @@ export async function sendNotificationEmail(input: NotificationDeliveryInput): P
         from: `${resend.fromName} <${resend.fromEmail}>`,
         to: [input.email],
         subject: input.title,
-        text: `${input.title}\n\n${input.message}\n\nView your account: ${getAppUrl()}`,
+        text: `${input.message}\n\nView your account: ${getAppUrl()}`,
         html: `
           <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827">
-            <h2>${escapeHtml(input.title)}</h2>
             <p style="white-space:pre-line">${escapeHtml(input.message)}</p>
             <p>
               <a href="${getAppUrl()}" style="display:inline-block;padding:12px 18px;background:#caa560;color:#111827;text-decoration:none;font-weight:700;">

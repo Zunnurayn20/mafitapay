@@ -12,6 +12,7 @@ type AnnouncementResult = {
   pushDelivered: number
   pushFailed: number
   pushNoDevice: number
+  pushFailureReasons: Record<string, number>
   pushConfigured: boolean
 }
 
@@ -97,6 +98,9 @@ export function AdminAnnouncementComposer() {
             <p className="mt-2">In-app: {result.inAppSaved} saved{result.inAppFailed ? ` · ${result.inAppFailed} failed` : ''}</p>
             <p>Email: {result.emailDelivered} sent · {result.emailFailed} failed</p>
             <p>Push: {result.pushDelivered} delivered · {result.pushNoDevice} without a registered device · {result.pushFailed} failed</p>
+            {Object.keys(result.pushFailureReasons || {}).length > 0 ? (
+              <p className="mt-2 text-xs text-slate-500">Push error codes (failed device attempts): {Object.entries(result.pushFailureReasons).map(([code, count]) => `${code}: ${count}`).join(' · ')}</p>
+            ) : null}
             {!result.pushConfigured ? <p className="mt-2 text-amber-800">Push delivery is not configured on the server.</p> : null}
           </div>
         ) : null}

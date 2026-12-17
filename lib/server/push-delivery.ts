@@ -20,6 +20,9 @@ type PushDeliveryAttempt = {
   token: string
   delivered: boolean
   error?: string
+  /** Safe FCM error category for diagnostics; never includes a registration token. */
+  failureCode?: string
+  httpStatus?: number
   /** FCM rejected the token itself -- the app was uninstalled or the token rotated. Safe to prune. */
   tokenInvalid?: boolean
 }
@@ -124,12 +127,18 @@ async function requestFcmAccessToken(): Promise<string | null> {
 export async function sendPushNotification(input: PushNotificationInput): Promise<PushDeliveryAttempt> {
   const accessToken = await getFcmAccessToken()
   if (!accessToken) {
-    return { token: input.token, delivered: false, error: 'FCM service account is not configured.' }
+    const configured = getFcmConfig().configured
+    return {
+      token: input.token,
+      delivered: false,
+      error: configured ? 'FCM OAuth access token could not be obtained.' : 'FCM service account is not configured.',
+      failureCode: configured ? 'FCM_AUTH_TOKEN_UNAVAILABLE' : 'FCM_NOT_CONFIGURED',
+    }
   }
 
   const { projectId } = getFcmConfig()
   if (!projectId) {
-    return { token: input.token, delivered: false, error: 'FCM project ID is not configured.' }
+    return { token: input.token, delivered: false, error: 'FCM project ID is not configured.', failureCode: 'FCM_PROJECT_NOT_CONFIGURED' }
   }
 
   try {
@@ -160,6 +169,7 @@ export async function sendPushNotification(input: PushNotificationInput): Promis
 
     if (!response.ok) {
       const errorText = await response.text()
+      const failureCode = getFcmFailureCode(response.status, errorText)
       // 404 UNREGISTERED means the app was uninstalled or the token rotated; 400 INVALID_ARGUMENT
       // on the token field means it was never valid. Both are permanent -- prune rather than retry.
       const tokenInvalid = response.status === 404
@@ -170,6 +180,8 @@ export async function sendPushNotification(input: PushNotificationInput): Promis
         token: input.token,
         delivered: false,
         error: errorText || `FCM delivery failed with status ${response.status}.`,
+        failureCode,
+        httpStatus: response.status,
         tokenInvalid,
       }
     }
@@ -180,8 +192,23 @@ export async function sendPushNotification(input: PushNotificationInput): Promis
       token: input.token,
       delivered: false,
       error: error instanceof Error ? error.message : 'FCM delivery failed.',
+      failureCode: 'FCM_NETWORK_ERROR',
     }
   }
+}
+
+function getFcmFailureCode(status: number, errorText: string): string {
+  try {
+    const payload = JSON.parse(errorText) as {
+      error?: { status?: unknown; details?: Array<{ errorCode?: unknown }> }
+    }
+    const detailCode = payload.error?.details?.find(item => typeof item.errorCode === 'string')?.errorCode
+    const code = typeof detailCode === 'string' ? detailCode : payload.error?.status
+    if (typeof code === 'string' && /^[A-Z0-9_]+$/.test(code)) return `FCM_${code}`
+  } catch {
+    // Use the HTTP category when FCM returns a non-JSON error body.
+  }
+  return `FCM_HTTP_${status}`
 }
 
 export function isFcmConfigured(): boolean {
