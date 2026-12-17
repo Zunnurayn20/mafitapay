@@ -25,10 +25,8 @@ type NotificationDeliveryInput = {
 /**
  * Email a notification that the user would otherwise only see by opening the app.
  *
- * In-app notifications are database rows rendered inside the client, and there is no push channel
- * of any kind (no FCM, APNs or web push), so a credit could land with nothing reaching the user --
- * they had to open the app and check their balance to find out. Reuse the Resend provider already
- * configured for auth codes rather than standing up a second delivery path.
+ * This email complements the in-app notification and the optional FCM push channel. Reuse the
+ * Resend provider already configured for auth codes rather than standing up a second delivery path.
  */
 export async function sendNotificationEmail(input: NotificationDeliveryInput): Promise<DeliveryAttempt> {
   const resend = getResendConfig()
@@ -51,7 +49,7 @@ export async function sendNotificationEmail(input: NotificationDeliveryInput): P
         html: `
           <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827">
             <h2>${escapeHtml(input.title)}</h2>
-            <p>${escapeHtml(input.message)}</p>
+            <p style="white-space:pre-line">${escapeHtml(input.message)}</p>
             <p>
               <a href="${getAppUrl()}" style="display:inline-block;padding:12px 18px;background:#caa560;color:#111827;text-decoration:none;font-weight:700;">
                 Open MafitaPay

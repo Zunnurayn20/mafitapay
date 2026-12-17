@@ -24,6 +24,10 @@ type PushDeliveryAttempt = {
   tokenInvalid?: boolean
 }
 
+let cachedFcmAccessToken: string | null = null
+let cachedFcmAccessTokenExpiresAt = 0
+let fcmAccessTokenRequest: Promise<string | null> | null = null
+
 /**
  * Service account credentials, stored either as raw JSON or base64 (hosts that mangle the
  * multi-line private key in env vars).
@@ -48,6 +52,20 @@ function parseServiceAccount(raw: string): { clientEmail: string; privateKey: st
 }
 
 async function getFcmAccessToken(): Promise<string | null> {
+  if (cachedFcmAccessToken && cachedFcmAccessTokenExpiresAt > Date.now() + 60_000) {
+    return cachedFcmAccessToken
+  }
+  if (fcmAccessTokenRequest) return fcmAccessTokenRequest
+
+  fcmAccessTokenRequest = requestFcmAccessToken()
+  try {
+    return await fcmAccessTokenRequest
+  } finally {
+    fcmAccessTokenRequest = null
+  }
+}
+
+async function requestFcmAccessToken(): Promise<string | null> {
   const { rawServiceAccount } = getFcmConfig()
   if (!rawServiceAccount) return null
 
@@ -91,7 +109,12 @@ async function getFcmAccessToken(): Promise<string | null> {
     }
 
     const tokenData = await tokenResponse.json()
-    return tokenData.access_token || null
+    const accessToken = typeof tokenData.access_token === 'string' ? tokenData.access_token : null
+    if (accessToken) {
+      cachedFcmAccessToken = accessToken
+      cachedFcmAccessTokenExpiresAt = Date.now() + Math.max(60, Number(tokenData.expires_in) || 3600) * 1000
+    }
+    return accessToken
   } catch (error) {
     console.warn('[notifications] Failed to generate FCM access token:', error instanceof Error ? error.message : error)
     return null
