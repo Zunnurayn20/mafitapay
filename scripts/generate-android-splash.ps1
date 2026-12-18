@@ -6,6 +6,20 @@ $resDir = Join-Path $root 'android\app\src\main\res'
 $logoPath = Join-Path $root 'public\mafitapay-logo.png'
 $logo = [System.Drawing.Image]::FromFile($logoPath)
 $background = [System.Drawing.Color]::FromArgb(255, 12, 9, 7)
+
+# The source logo has an almost-black opaque square behind its rounded mark.
+# Blend that matte into the splash background so it doesn't show as a box.
+$logoBitmap = [System.Drawing.Bitmap]::new($logo)
+for ($y = 0; $y -lt $logoBitmap.Height; $y++) {
+    for ($x = 0; $x -lt $logoBitmap.Width; $x++) {
+        $pixel = $logoBitmap.GetPixel($x, $y)
+        if ($pixel.R -le 4 -and $pixel.G -le 4 -and $pixel.B -le 4) {
+            $logoBitmap.SetPixel($x, $y, $background)
+        }
+    }
+}
+$logo.Dispose()
+$logo = $logoBitmap
 $goldBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 209, 166, 109))
 $greenBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 61, 210, 126))
 $tagBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 178, 169, 157))
@@ -54,6 +68,31 @@ function Save-Splash([int]$width, [int]$height, [string]$path) {
     $bitmap.Dispose()
 }
 
+# Android 12+ first shows a centered launch image rather than the full-screen
+# drawable. Build a compact square composition for that system-owned splash.
+function Save-SystemSplashIcon([string]$path) {
+    $size = 512
+    $bitmap = New-Object System.Drawing.Bitmap($size, $size)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.Clear($background)
+    $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+
+    $logoSide = 192
+    $wordScale = 1.6
+    $gap = 22
+    $wordHeight = 19 * $wordScale + 9 * $wordScale + 4 * $wordScale
+    $totalHeight = $logoSide + $gap + $wordHeight
+    $logoX = ($size - $logoSide) / 2
+    $logoY = ($size - $totalHeight) / 2
+    $graphics.DrawImage($logo, $logoX, $logoY, $logoSide, $logoSide)
+    Draw-Wordmark $graphics ($size / 2) ($logoY + $logoSide + $gap) $wordScale $true
+
+    $graphics.Dispose()
+    $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Dispose()
+}
+
 $splashTargets = @(
     @{ Folder = 'drawable'; Width = 360; Height = 780 },
     @{ Folder = 'drawable-port-mdpi'; Width = 360; Height = 780 },
@@ -74,8 +113,12 @@ foreach ($target in $splashTargets) {
     Save-Splash $target.Width $target.Height (Join-Path $folder 'splash.png')
 }
 
+$systemSplashDir = Join-Path $resDir 'drawable-nodpi'
+New-Item -ItemType Directory -Force -Path $systemSplashDir | Out-Null
+Save-SystemSplashIcon (Join-Path $systemSplashDir 'splash_icon.png')
+
 $logo.Dispose()
 $goldBrush.Dispose()
 $greenBrush.Dispose()
 $tagBrush.Dispose()
-Write-Output 'Generated MafitaPay native splash artwork.'
+Write-Output 'Generated MafitaPay native splash artwork and Android system splash image.'
