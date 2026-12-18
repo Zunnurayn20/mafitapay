@@ -78,9 +78,9 @@ function Save-SystemSplashIconFrame([string]$path, [float]$pulse) {
     $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
     $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 
-    # Match PinPad's 38dp MafitaPay logo: Android scales this 432dp canvas to
-    # the 288dp safe icon area, so draw the exact source mark at 57dp here.
-    $logoSide = 57 * $pulse
+    # Android scales this 432dp canvas to the 288dp safe icon area. Draw the
+    # exact logo at 102dp so it renders at about 68dp, matching the web splash.
+    $logoSide = 102 * $pulse
     $logoX = ($size - $logoSide) / 2
     $logoY = ($size - $logoSide) / 2
     $graphics.DrawImage($logo, $logoX, $logoY, $logoSide, $logoSide)
