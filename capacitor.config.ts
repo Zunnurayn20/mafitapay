@@ -36,7 +36,7 @@ const config: CapacitorConfig = {
       backgroundColor: '#0c0907',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
-      androidSplashResourceName: 'splash',
+      androidSplashResourceName: 'splash_anim',
     },
     StatusBar: {
       style: 'DARK',

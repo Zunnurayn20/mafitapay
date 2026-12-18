@@ -93,6 +93,48 @@ function Save-SystemSplashIcon([string]$path) {
     $bitmap.Dispose()
 }
 
+function Save-AnimatedSplashFrame([int]$width, [int]$height, [string]$path, [float]$pulse) {
+    $bitmap = New-Object System.Drawing.Bitmap($width, $height)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.Clear($background)
+    $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+
+    $shortSide = [Math]::Min($width, $height)
+    $scale = $shortSide / 320.0
+    $baseLogoSide = $shortSide * 0.19
+    $logoSide = $baseLogoSide * $pulse
+    $wordHeight = 19 * $scale + 9 * $scale + 4 * $scale
+    $gap = 18 * $scale
+    $groupTop = ($height - ($baseLogoSide + $gap + $wordHeight)) / 2
+    $logoX = ($width - $logoSide) / 2
+    $logoY = $groupTop + (($baseLogoSide - $logoSide) / 2)
+
+    $graphics.DrawImage($logo, $logoX, $logoY, $logoSide, $logoSide)
+    Draw-Wordmark $graphics ($width / 2) ($groupTop + $baseLogoSide + $gap) $scale $true
+    $graphics.Dispose()
+    $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Dispose()
+}
+
+function Save-SplashAnimation([string]$folder, [int]$width, [int]$height) {
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $scales = @(1.0, 1.02, 1.04, 1.06, 1.08, 1.06, 1.04, 1.02)
+    $items = @()
+    for ($i = 0; $i -lt $scales.Count; $i++) {
+        $frameName = 'splash_pulse_{0:D2}' -f ($i + 1)
+        Save-AnimatedSplashFrame $width $height (Join-Path $folder ($frameName + '.png')) $scales[$i]
+        $items += "    <item android:drawable=`"@drawable/$frameName`" android:duration=`"110`" />"
+    }
+    $animation = @"
+<?xml version="1.0" encoding="utf-8"?>
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+$($items -join "`n")
+</animation-list>
+"@
+    Set-Content -LiteralPath (Join-Path $folder 'splash_anim.xml') -Value $animation -Encoding utf8
+}
+
 $splashTargets = @(
     @{ Folder = 'drawable'; Width = 360; Height = 780 },
     @{ Folder = 'drawable-port-mdpi'; Width = 360; Height = 780 },
@@ -116,6 +158,8 @@ foreach ($target in $splashTargets) {
 $systemSplashDir = Join-Path $resDir 'drawable-nodpi'
 New-Item -ItemType Directory -Force -Path $systemSplashDir | Out-Null
 Save-SystemSplashIcon (Join-Path $systemSplashDir 'splash_icon.png')
+Save-SplashAnimation $systemSplashDir 1080 2340
+Save-SplashAnimation (Join-Path $resDir 'drawable-land-nodpi') 2340 1080
 
 $logo.Dispose()
 $goldBrush.Dispose()
