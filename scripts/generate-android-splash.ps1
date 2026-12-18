@@ -70,27 +70,41 @@ function Save-Splash([int]$width, [int]$height, [string]$path) {
 
 # Android 12+ first shows a centered launch image rather than the full-screen
 # drawable. Build a compact square composition for that system-owned splash.
-function Save-SystemSplashIcon([string]$path) {
-    $size = 512
+function Save-SystemSplashIconFrame([string]$path, [float]$pulse) {
+    $size = 432
     $bitmap = New-Object System.Drawing.Bitmap($size, $size)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $graphics.Clear($background)
     $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
     $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 
-    $logoSide = 192
-    $wordScale = 1.6
-    $gap = 22
-    $wordHeight = 19 * $wordScale + 9 * $wordScale + 4 * $wordScale
-    $totalHeight = $logoSide + $gap + $wordHeight
+    # Match PinPad's 38dp MafitaPay logo: Android scales this 432dp canvas to
+    # the 288dp safe icon area, so draw the exact source mark at 57dp here.
+    $logoSide = 57 * $pulse
     $logoX = ($size - $logoSide) / 2
-    $logoY = ($size - $totalHeight) / 2
+    $logoY = ($size - $logoSide) / 2
     $graphics.DrawImage($logo, $logoX, $logoY, $logoSide, $logoSide)
-    Draw-Wordmark $graphics ($size / 2) ($logoY + $logoSide + $gap) $wordScale $true
 
     $graphics.Dispose()
     $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     $bitmap.Dispose()
+}
+
+function Save-SystemSplashIcon([string]$folder) {
+    $scales = @(1.0, 1.02, 1.04, 1.06, 1.08, 1.06, 1.04, 1.02)
+    $items = @()
+    for ($i = 0; $i -lt $scales.Count; $i++) {
+        $frameName = 'splash_icon_pulse_{0:D2}' -f ($i + 1)
+        Save-SystemSplashIconFrame (Join-Path $folder ($frameName + '.png')) $scales[$i]
+        $items += "    <item android:drawable=`"@drawable/$frameName`" android:duration=`"110`" />"
+    }
+    $animation = @"
+<?xml version="1.0" encoding="utf-8"?>
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+$($items -join "`n")
+</animation-list>
+"@
+    Set-Content -LiteralPath (Join-Path $folder 'splash_icon_anim.xml') -Value $animation -Encoding utf8
 }
 
 function Save-AnimatedSplashFrame([int]$width, [int]$height, [string]$path, [float]$pulse) {
@@ -157,7 +171,7 @@ foreach ($target in $splashTargets) {
 
 $systemSplashDir = Join-Path $resDir 'drawable-nodpi'
 New-Item -ItemType Directory -Force -Path $systemSplashDir | Out-Null
-Save-SystemSplashIcon (Join-Path $systemSplashDir 'splash_icon.png')
+Save-SystemSplashIcon $systemSplashDir
 Save-SplashAnimation $systemSplashDir 1080 2340
 Save-SplashAnimation (Join-Path $resDir 'drawable-land-nodpi') 2340 1080
 
