@@ -113,10 +113,8 @@ export function Sidebar() {
             </div>
             {group.items.map(({ href, label, Icon }) => {
               const active = href === '/crypto'
-                ? pathname === href || pathname.startsWith('/crypto/buy') || pathname.startsWith('/crypto/sell')
-                : href === '/bills'
-                  ? pathname === href || pathname === '/airtime' || pathname === '/data'
-                  : pathname === href || pathname.startsWith(href + '/')
+                ? pathname === href
+                : pathname === href || pathname.startsWith(href + '/')
               const badge = href === '/history' && pendingTransactionCount > 0
                 ? String(pendingTransactionCount)
                 : ''

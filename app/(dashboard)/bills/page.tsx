@@ -5,14 +5,11 @@ import { useBillProviders } from '@/lib/client/catalogs'
 import { useAppStore } from '@/store'
 import { fmtDate, formatNGN } from '@/lib/utils'
 import { formatTransactionTitle } from '@/lib/transaction-title'
-import { useRouter } from 'next/navigation'
-import { getDedicatedBillPurchasePath } from '@/lib/bill-config'
 
 const BILL_TYPES = ['airtime', 'data', 'electric', 'cable', 'education', 'gas', 'insurance', 'water']
 
 export default function BillsPage() {
   const { openModal, setModalData, transactions } = useAppStore()
-  const router = useRouter()
   const providers = useBillProviders()
   const billTransactions = transactions.filter(tx => BILL_TYPES.includes(tx.type)).slice(0, 8)
 
@@ -25,8 +22,6 @@ export default function BillsPage() {
             key={p.id}
             onClick={() => {
               if (p.isActive === false) return
-              const dedicatedPath = getDedicatedBillPurchasePath(p)
-              if (dedicatedPath) { router.push(`${dedicatedPath}?from=%2Fbills`); return }
               setModalData({ service: p.name }); openModal('bills')
             }}
             disabled={p.isActive === false}

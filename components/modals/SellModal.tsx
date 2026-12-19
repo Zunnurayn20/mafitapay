@@ -34,14 +34,7 @@ function isCexExchange(value: unknown): value is CexExchange {
   return value === 'bybit' || value === 'bitget' || value === 'okx' || value === 'mexc' || value === 'gateio'
 }
 
-export function SellModal({ open, onClose, pageMode = false, initialPairId, initialDepositMethod, initialExchange }: {
-  open: boolean
-  onClose: () => void
-  pageMode?: boolean
-  initialPairId?: string
-  initialDepositMethod?: 'wallet' | 'exchange'
-  initialExchange?: CexExchange
-}) {
+export function SellModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { showToast, modalData, setModalData, cryptoDepositAddresses } = useAppStore()
   const assets = useCryptoAssets()
   const sellableAssets = useMemo(
@@ -96,38 +89,21 @@ export function SellModal({ open, onClose, pageMode = false, initialPairId, init
 
     if (initializedPairRef.current) return
 
-    const presetPairId = pageMode
-      ? initialPairId || ''
-      : initialPairId || (typeof modalData.cryptoPairId === 'string' ? modalData.cryptoPairId : '')
+    const presetPairId = typeof modalData.cryptoPairId === 'string' ? modalData.cryptoPairId : ''
     if (presetPairId) {
       setPairId(presetPairId as CryptoPairId)
-      if (initialDepositMethod === 'exchange' || (!pageMode && modalData.cryptoDepositMethod === 'exchange')) {
+      if (modalData.cryptoDepositMethod === 'exchange') {
         setDepositMethod('exchange')
         setExchangeSelectionLocked(true)
         setShowAssetPicker(false)
         setPickerSymbol(null)
-        const exchange = initialExchange ?? modalData.cryptoCexExchange
-        if (isCexExchange(exchange)) {
-          requestedCexExchangeRef.current = exchange
-          setSelectedExchange(exchange)
+        if (isCexExchange(modalData.cryptoCexExchange)) {
+          requestedCexExchangeRef.current = modalData.cryptoCexExchange
+          setSelectedExchange(modalData.cryptoCexExchange)
         }
         // Consume the one-time handoff so a later, ordinary open starts on-chain.
-        if (!pageMode) setModalData({ cryptoAsset: modalAsset, cryptoPairId: presetPairId })
+        setModalData({ cryptoAsset: modalAsset, cryptoPairId: presetPairId })
       }
-      initializedPairRef.current = true
-      return
-    }
-
-    if (pageMode) {
-      setDepositMethod(initialDepositMethod ?? 'wallet')
-      if (initialDepositMethod === 'exchange') {
-        setExchangeSelectionLocked(true)
-        if (initialExchange) {
-          requestedCexExchangeRef.current = initialExchange
-          setSelectedExchange(initialExchange)
-        }
-      }
-      if (sellableAssets[0]?.id) setPairId(sellableAssets[0].id)
       initializedPairRef.current = true
       return
     }
@@ -144,7 +120,7 @@ export function SellModal({ open, onClose, pageMode = false, initialPairId, init
       setPairId(sellableAssets[0].id)
       initializedPairRef.current = true
     }
-  }, [initialDepositMethod, initialExchange, initialPairId, modalAsset?.id, modalData.cryptoCexExchange, modalData.cryptoDepositMethod, modalData.cryptoPairId, open, pageMode, sellableAssets, setModalData])
+  }, [modalAsset?.id, modalData.cryptoCexExchange, modalData.cryptoDepositMethod, modalData.cryptoPairId, open, sellableAssets, setModalData])
 
   useEffect(() => {
     if (!open || sellableAssets.length === 0) return
@@ -322,7 +298,7 @@ export function SellModal({ open, onClose, pageMode = false, initialPairId, init
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="Sell Crypto" pageMode={pageMode}>
+    <Modal open={open} onClose={handleClose} title="Crypto Deposit">
       {!asset && (
         <div className="p-8 text-center">
           {assets.length === 0 && <div className="spinner mx-auto mb-4" />}
