@@ -1,5 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { AssetLogo } from '@/components/ui/AssetLogo'
@@ -54,7 +55,8 @@ function pickRepresentative(options: CryptoAsset[]) {
 }
 
 export default function CryptoPage() {
-  const { openModal, setModalData, transactions } = useAppStore()
+  const { transactions } = useAppStore()
+  const router = useRouter()
   const assets = useCryptoAssets()
   const refreshingAssets = useCryptoAssetsRefreshing()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -126,8 +128,7 @@ export default function CryptoPage() {
 
   function openTradeForAsset(asset: CryptoAsset, mode: 'buy' | 'sell') {
     setNetworkPickerSymbol(null)
-    setModalData({ cryptoAsset: asset, cryptoPairId: asset.id })
-    openModal(mode)
+    router.push(`/crypto/${mode}?pair=${encodeURIComponent(asset.id)}&from=%2Fcrypto`)
   }
 
   function handleAssetGroupClick(group: AssetGroup, mode: 'buy' | 'sell' = 'buy') {
@@ -243,7 +244,7 @@ export default function CryptoPage() {
           </div>
         </div>
         <div className="flex shrink-0">
-          <Button variant="secondary" className="rounded-lg" onClick={() => openModal('sell')} size="sm">Sell Crypto</Button>
+          <Button variant="secondary" className="rounded-lg" onClick={() => router.push('/crypto/sell?from=%2Fcrypto')} size="sm">Sell Crypto</Button>
         </div>
       </div>
 

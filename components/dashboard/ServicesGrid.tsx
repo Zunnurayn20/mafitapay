@@ -2,9 +2,12 @@
 import { useAppStore } from '@/store'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { useBillProviders } from '@/lib/client/catalogs'
+import { useRouter } from 'next/navigation'
+import { getDedicatedBillPurchasePath } from '@/lib/bill-config'
 
 export function ServicesGrid() {
   const { openModal, setModalData } = useAppStore()
+  const router = useRouter()
   const providers = useBillProviders().filter(item => item.isActive !== false)
   return (
     <Card pattern="soft">
@@ -13,7 +16,11 @@ export function ServicesGrid() {
         {providers.map(p => (
           <div
             key={p.id}
-            onClick={() => { setModalData({ service: p.name }); openModal('bills') }}
+            onClick={() => {
+              const dedicatedPath = getDedicatedBillPurchasePath(p)
+              if (dedicatedPath) router.push(`${dedicatedPath}?from=%2Fdashboard`)
+              else { setModalData({ service: p.name }); openModal('bills') }
+            }}
             className="bg-[var(--coal)] p-5 text-center cursor-pointer hover:bg-[var(--clay)] transition-colors"
           >
             <div className="text-[24px] mb-2">{p.icon}</div>

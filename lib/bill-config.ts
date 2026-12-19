@@ -135,6 +135,13 @@ export function getBillServiceConfig(provider?: Pick<BillProvider, 'type' | 'nam
   return BILL_SERVICE_CONFIG[provider.type] ?? null
 }
 
+export function getDedicatedBillPurchasePath(provider?: Pick<BillProvider, 'type' | 'name'> | null) {
+  const type = getBillServiceConfig(provider)?.type
+  if (type === 'airtime') return '/airtime'
+  if (type === 'data') return '/data'
+  return null
+}
+
 export function normalizeNigerianPhoneNumber(input: string) {
   const digits = input.replace(/\D/g, '')
   if (!digits) return ''

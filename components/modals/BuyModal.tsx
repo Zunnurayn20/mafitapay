@@ -68,7 +68,7 @@ function writeLastUsedBuyAddress(pairId: CryptoPairId, address: string) {
   }
 }
 
-export function BuyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function BuyModal({ open, onClose, pageMode = false, initialPairId }: { open: boolean; onClose: () => void; pageMode?: boolean; initialPairId?: string }) {
   const { refreshSession, showToast, modalData, securitySettings } = useAppStore()
   const assets = useCryptoAssets()
   const buyableAssets = assets.filter(item => item.buyEnabled !== false)
@@ -135,9 +135,16 @@ export function BuyModal({ open, onClose }: { open: boolean; onClose: () => void
 
   useEffect(() => {
     if (!open) return
-    const presetPairId = typeof modalData.cryptoPairId === 'string' ? modalData.cryptoPairId : ''
+    const presetPairId = pageMode
+      ? initialPairId || ''
+      : initialPairId || (typeof modalData.cryptoPairId === 'string' ? modalData.cryptoPairId : '')
     if (presetPairId) {
       setPairId(presetPairId as CryptoPairId)
+      return
+    }
+
+    if (pageMode) {
+      if (buyableAssets[0]?.id) setPairId(buyableAssets[0].id)
       return
     }
 
@@ -149,7 +156,7 @@ export function BuyModal({ open, onClose }: { open: boolean; onClose: () => void
     if (buyableAssets[0]?.id) {
       setPairId(buyableAssets[0].id)
     }
-  }, [buyableAssets, modalAsset, modalData, open])
+  }, [buyableAssets, initialPairId, modalAsset, modalData, open, pageMode])
 
   useEffect(() => {
     if (!open || !pairId) return
@@ -348,6 +355,7 @@ export function BuyModal({ open, onClose }: { open: boolean; onClose: () => void
       title={confirmStatus === 'processing' ? 'Processing…' : confirmStatus === 'success' ? 'Order Placed!' : confirmStatus === 'error' ? 'Transaction failed' : 'Buy Crypto'}
       bottomSheet={step === 'pin'}
       dismissible={confirmStatus !== 'processing' && !lockingQuote}
+      pageMode={pageMode}
     >
       {!asset && (
         <div className="p-8 text-center">

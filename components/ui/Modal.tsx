@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ModalProps {
@@ -13,9 +14,11 @@ interface ModalProps {
   bottomSheet?: boolean
   /** When false, overlay click, Escape, and the close control do nothing. */
   dismissible?: boolean
+  /** Render this flow in the dashboard page canvas instead of an overlay. */
+  pageMode?: boolean
 }
 
-export function Modal({ open, onClose, title, subtitle, children, className, size = 'md', bottomSheet = false, dismissible = true }: ModalProps) {
+export function Modal({ open, onClose, title, subtitle, children, className, size = 'md', bottomSheet = false, dismissible = true, pageMode = false }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -25,6 +28,32 @@ export function Modal({ open, onClose, title, subtitle, children, className, siz
   }, [dismissible, open, onClose])
 
   if (!open) return null
+
+  if (pageMode) {
+    return (
+      <section className={cn(
+        'relative -mx-4 -mt-6 min-h-[calc(100dvh-var(--app-topbar-height)-var(--app-ticker-height)-var(--app-mobile-nav-height))] bg-[var(--coal)] sm:-mx-6 lg:-mx-8 lg:-mt-6',
+        className,
+      )}>
+        <div className="sticky top-[calc(var(--app-topbar-height)+var(--app-ticker-height))] z-20 flex min-h-16 items-center gap-3 border-b border-[var(--border)] bg-[var(--coal)] px-4 py-3 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={!dismissible}
+            aria-label="Go back"
+            className="flex h-10 w-10 shrink-0 items-center justify-center border border-[var(--border)] bg-[var(--clay2)] text-[var(--text)] disabled:opacity-40"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div className="min-w-0 flex-1">
+            {title && <div className="truncate font-display text-base font-bold text-[var(--text)]">{title}</div>}
+            {subtitle && <div className="mt-0.5 truncate text-[10px] text-[var(--muted)]">{subtitle}</div>}
+          </div>
+        </div>
+        <div className="mx-auto w-full max-w-3xl pb-8">{children}</div>
+      </section>
+    )
+  }
 
   const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' }
 

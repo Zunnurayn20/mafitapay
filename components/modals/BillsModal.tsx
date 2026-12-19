@@ -19,7 +19,12 @@ import { readClipboardText } from '@/lib/clipboard'
 import { generateRef } from '@/lib/utils'
 import type { BillDataBundle } from '@/types'
 
-interface BillsModalProps { open: boolean; onClose: () => void }
+interface BillsModalProps {
+  open: boolean
+  onClose: () => void
+  pageMode?: boolean
+  serviceType?: 'airtime' | 'data'
+}
 type TouchedState = { amount: boolean; account: boolean; provider: boolean }
 type DataBundleGroupKey = 'daily' | 'few_days' | 'weekly' | 'fortnightly' | 'monthly' | 'extended' | 'night' | 'special'
 type Step = 'form' | 'phone' | 'pin'
@@ -315,14 +320,16 @@ function formatPlanCategoryLabel(category: string) {
     .join(' ')
 }
 
-export function BillsModal({ open, onClose }: BillsModalProps) {
+export function BillsModal({ open, onClose, pageMode = false, serviceType }: BillsModalProps) {
   const { modalData, refreshSession, showToast, transactions, securitySettings, user } = useAppStore()
   const billProviders = useBillProviders().filter(item => item.isActive !== false)
   const networkProviders = useNetworkProviders()
   const billCatalogLoading = useBillCatalogLoading()
   const orderedNetworkProviders = [...networkProviders].sort((a, b) => getNetworkProviderOrder(a.name) - getNetworkProviderOrder(b.name))
-  const service = (modalData.service as string) || 'Airtime'
-  const selectedBillProvider = billProviders.find(item => item.name === service || item.id === service) ?? billProviders[0]
+  const service = serviceType ?? (modalData.service as string) ?? 'Airtime'
+  const selectedBillProvider = billProviders.find(item => item.name === service || item.id === service)
+    ?? (serviceType ? billProviders.find(item => item.type === serviceType) : undefined)
+    ?? billProviders[0]
   const serviceConfig = getBillServiceConfig(selectedBillProvider)
   const serviceName = serviceConfig?.displayName ?? selectedBillProvider?.name ?? service
   const [provider, setProvider] = useState('MTN Nigeria')
@@ -777,6 +784,7 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
       title={confirmStatus === 'processing' ? 'Processing…' : confirmStatus === 'success' ? `${serviceName} submitted` : confirmStatus === 'error' ? 'Transaction failed' : `Pay ${serviceName}`}
       bottomSheet={step === 'pin'}
       dismissible={confirmStatus !== 'processing'}
+      pageMode={pageMode}
     >
       {step === 'form' ? (
       <div className="p-6 flex flex-col gap-4">

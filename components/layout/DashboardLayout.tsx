@@ -25,8 +25,12 @@ const TITLES: Record<string, string> = {
   '/history': 'Transactions',
   '/stocks': 'Stocks',
   '/crypto': 'Crypto',
+  '/crypto/buy': 'Buy Crypto',
+  '/crypto/sell': 'Sell Crypto',
   '/crypto/orders': 'Crypto Orders',
   '/bills': 'Bills & Airtime',
+  '/airtime': 'Buy Airtime',
+  '/data': 'Buy Data',
   '/referrals': 'Referrals',
   '/profile': 'Profile',
   '/kyc': 'KYC Verification',
@@ -146,7 +150,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       ]
       const isDashboard = pathname === '/dashboard'
       if (isDashboard || pathname.startsWith('/stocks')) refreshTasks.push(refreshStocksMarket())
-      if (isDashboard || pathname.startsWith('/bills')) refreshTasks.push(refreshBillCatalog({ force: true }))
+      if (isDashboard || pathname.startsWith('/bills') || pathname === '/airtime' || pathname === '/data') refreshTasks.push(refreshBillCatalog({ force: true }))
 
       const [sessionUpdated] = await Promise.all(refreshTasks)
       router.refresh()
@@ -367,8 +371,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       '/dashboard',
       '/history',
       '/crypto',
+      '/crypto/buy',
+      '/crypto/sell',
       '/crypto/orders',
       '/bills',
+      '/airtime',
+      '/data',
       '/stocks',
       '/kyc',
     ]

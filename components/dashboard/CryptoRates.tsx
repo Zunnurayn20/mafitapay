@@ -1,5 +1,4 @@
 'use client'
-import { useAppStore } from '@/store'
 import { useRouter } from 'next/navigation'
 import { Card, CardHeader, CardTitle, CardAction } from '@/components/ui/Card'
 import { AssetLogo } from '@/components/ui/AssetLogo'
@@ -7,7 +6,6 @@ import { useCryptoAssets } from '@/lib/client/catalogs'
 import { formatNGN, formatPercentChange, formatUSDAdaptive } from '@/lib/utils'
 
 export function CryptoRates() {
-  const { openModal, setModalData } = useAppStore()
   const assets = useCryptoAssets()
   const router = useRouter()
   const formatMarketUsd = (marketPriceUsd: number | undefined, pricingSource?: 'live' | 'backup' | 'safe') => {
@@ -21,7 +19,7 @@ export function CryptoRates() {
         <CardAction onClick={() => router.push('/crypto')}>Trade →</CardAction>
       </CardHeader>
       {assets.filter(asset => asset.buyEnabled !== false).map(a => (
-        <div key={a.id} onClick={() => { setModalData({ cryptoAsset: a, cryptoPairId: a.id }); openModal('buy') }}
+        <div key={a.id} onClick={() => router.push(`/crypto/buy?pair=${encodeURIComponent(a.id)}&from=%2Fdashboard`)}
           className="flex items-center gap-3 px-5 py-3.5 border-b border-[var(--border)] last:border-0 cursor-pointer hover:bg-[var(--clay)] transition-colors">
           <AssetLogo
             src={a.icon}

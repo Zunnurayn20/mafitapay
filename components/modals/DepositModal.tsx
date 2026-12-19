@@ -99,8 +99,6 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
   const closeModal = useAppStore(state => state.closeModal)
   const refreshSession = useAppStore(state => state.refreshSession)
   const showToast = useAppStore(state => state.showToast)
-  const openModal = useAppStore(state => state.openModal)
-  const setModalData = useAppStore(state => state.setModalData)
   const [flutterwaveAccountsVisible, setFlutterwaveAccountsVisible] = useState(false)
   const flutterwaveAccount = wallet?.virtualAccounts.find(item => item.provider === 'flutterwave' && item.isPermanent)
   const billstackAccount = wallet?.virtualAccounts.find(item => item.provider === 'billstack' && item.isPermanent)
@@ -223,8 +221,7 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
     setNetworkPickerSymbol(null)
     closeModal()
     onClose()
-    setModalData({ cryptoAsset: asset, cryptoPairId: asset.id })
-    openModal('sell')
+    router.push(`/crypto/sell?pair=${encodeURIComponent(asset.id)}&method=wallet&from=%2Fdashboard`)
   }
 
   function depositFromExchange(exchange: CexExchange) {
@@ -232,13 +229,7 @@ export function DepositModal({ open, onClose }: { open: boolean; onClose: () => 
     setNetworkPickerSymbol(null)
     closeModal()
     onClose()
-    setModalData({
-      cryptoAsset: exchangeDepositAsset,
-      cryptoPairId: exchangeDepositAsset.id,
-      cryptoDepositMethod: 'exchange',
-      cryptoCexExchange: exchange,
-    })
-    openModal('sell')
+    router.push(`/crypto/sell?pair=${encodeURIComponent(exchangeDepositAsset.id)}&method=exchange&exchange=${exchange}&from=%2Fdashboard`)
   }
 
   function handleAssetClick(group: { symbol: string; options: CryptoAsset[] }) {

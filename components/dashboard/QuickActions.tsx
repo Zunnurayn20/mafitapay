@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useBillProviders } from '@/lib/client/catalogs'
+import { getDedicatedBillPurchasePath } from '@/lib/bill-config'
 import { Modal } from '@/components/ui/Modal'
 
 /** Cream receipt panel from deposit modal (dashed gold top strip). Compact height. */
@@ -286,6 +287,12 @@ export function QuickActions() {
 
   function openBill(serviceName: string) {
     setMoreOpen(false)
+    const selectedProvider = providers.find(provider => provider.name === serviceName || provider.id === serviceName)
+    const dedicatedPath = getDedicatedBillPurchasePath(selectedProvider)
+    if (dedicatedPath) {
+      router.push(`${dedicatedPath}?from=%2Fdashboard`)
+      return
+    }
     setModalData({ service: serviceName })
     openModal('bills')
   }
