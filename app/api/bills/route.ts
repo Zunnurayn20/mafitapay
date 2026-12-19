@@ -242,9 +242,10 @@ async function getEquivalentDataFallbackPlans(input: {
     matched: candidates.map(candidate => ({ provider: candidate.provider, planId: candidate.plan.planId, planType: getEquivalentPlanType(candidate), costNgn: candidate.plan.costNgn })),
   }))
 
-  const preferredProvider = input.routeKind === 'monthly'
-    && normalizeSmePlanSize(input.size) === '1000mb'
-    && Math.abs(input.retailNgn - 500) <= 0.009
+  const preferredProvider = normalizeSmePlanSize(input.size) === '1000mb'
+    && normalizeSmePlanValidity(input.validity) === 'days:30'
+    && input.retailNgn >= 500 - 0.009
+    && input.retailNgn <= 530 + 0.009
     ? 'amigo'
     : getPreferredSmeProvider(input.size)
   return candidates.sort((left, right) => (

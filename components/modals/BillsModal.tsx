@@ -260,7 +260,10 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
       : null
     const monthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
       && isMonthlyRouteValidity(bundle.validity)
-    const preferredProvider = monthlyRoute && megabytes === 1000 && Math.abs(bundle.amount - 500) <= 0.009
+    const preferredProvider = monthlyRoute
+      && megabytes === 1000
+      && bundle.amount >= 500 - 0.009
+      && bundle.amount <= 530 + 0.009
       ? 'amigo'
       : megabytes === 5000 ? 'bardetech' : 'asbdata'
     const groupedProvider = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
