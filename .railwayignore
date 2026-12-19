@@ -10,7 +10,7 @@ coverage
 .codex
 .env
 .env.*
-/data
+data
 android
 www
 tests
