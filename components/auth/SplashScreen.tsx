@@ -3,8 +3,6 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-const SPLASH_MS = 1900
-
 /** Branded in-app screen shown during launch and silent session restoration. */
 export function BrandSplash() {
   return (
@@ -26,13 +24,12 @@ export function BrandSplash() {
   )
 }
 
-/** Short branded handoff after the native splash; session routing stays server-resolved. */
+/** Immediate branded handoff for any route still using this component. */
 export function SplashScreen({ nextPath }: { nextPath: string }) {
   const router = useRouter()
 
   useEffect(() => {
-    const timer = window.setTimeout(() => router.replace(nextPath), SPLASH_MS)
-    return () => window.clearTimeout(timer)
+    router.replace(nextPath)
   }, [nextPath, router])
 
   return <BrandSplash />
