@@ -4771,6 +4771,18 @@ export async function getWalletsByUserIds(userIds: string[]): Promise<Map<string
   const ids = Array.from(new Set(userIds.map(id => id.trim()).filter(Boolean)))
   if (ids.length === 0) return new Map()
 
+  // Keep each IN query below SQLite's bind-variable ceiling. This helper is also
+  // used by admin pages that may load more than the first page of customers.
+  const chunkSize = 500
+  if (ids.length > chunkSize) {
+    const wallets = new Map<string, Wallet>()
+    for (let offset = 0; offset < ids.length; offset += chunkSize) {
+      const chunk = await getWalletsByUserIds(ids.slice(offset, offset + chunkSize))
+      for (const [userId, wallet] of chunk) wallets.set(userId, wallet)
+    }
+    return wallets
+  }
+
   const placeholders = ids.map(() => '?').join(', ')
   const walletSql = `SELECT * FROM wallets WHERE user_id IN (${placeholders})`
   const balanceSql = `

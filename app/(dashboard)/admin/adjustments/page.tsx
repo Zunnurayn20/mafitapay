@@ -8,17 +8,18 @@ import {
   formatNaira,
 } from '@/components/admin/AdminUi'
 import { listAdminWalletRows, requireAdminPageUser } from '@/lib/server/admin-queries'
-import { listRecentTransactions } from '@/lib/server/data'
+import { listRecentTransactions, listUsers } from '@/lib/server/data'
 import { AdjustmentForm } from './AdjustmentForm'
 
 export default async function AdminAdjustmentsPage() {
   await requireAdminPageUser()
-  const [rows, txns] = await Promise.all([
-    listAdminWalletRows(100),
+  const [users, txns] = await Promise.all([
+    listUsers(),
     listRecentTransactions(100),
   ])
+  const rows = await listAdminWalletRows(users.length, users)
 
-  const userById = new Map(rows.map(row => [row.user.id, row.user]))
+  const userById = new Map(users.map(user => [user.id, user]))
   const adjustments = txns
     .filter(row => row.transaction.type === 'admin_credit' || row.transaction.type === 'admin_debit')
     .slice(0, 40)
