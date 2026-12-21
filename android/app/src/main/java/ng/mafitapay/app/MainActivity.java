@@ -17,6 +17,11 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.graphics.drawable.AnimationDrawable;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -70,6 +75,7 @@ public class MainActivity extends BridgeActivity {
     private ConnectivityManager connectivity;
     private ConnectivityManager.NetworkCallback networkCallback;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private FrameLayout launchSplashOverlay;
 
     @Override
     public void onResume() {
@@ -338,7 +344,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BiometricAuthPlugin.class);
         registerPlugin(EmailAppPlugin.class);
         registerPlugin(SystemBarsPlugin.class);
+        registerPlugin(NativeLaunchSplashPlugin.class);
         super.onCreate(savedInstanceState);
+
+        showNativeLaunchSplash();
 
         makeNavigationBarTransparent();
 
@@ -477,9 +486,65 @@ public class MainActivity extends BridgeActivity {
         String restorable = readRestorableUrl();
         if (restorable != null) {
             lastAppUrl = restorable;
-            // Capacitor has already started loading server.url; this supersedes it. The native splash
-            // is held until the web layer hides it (launchAutoHide: false), so the swap is not seen.
+            // Capacitor has already started loading server.url; this supersedes it. The native
+            // branded overlay remains above the WebView while the route is restored.
             webView.loadUrl(restorable);
         }
+    }
+
+    /**
+     * The Android system splash is intentionally small and fast. This native overlay then keeps
+     * the complete MafitaPay splash artwork over the remote WebView until session bootstrap ends.
+     */
+    private void showNativeLaunchSplash() {
+        View content = findViewById(android.R.id.content);
+        if (!(content instanceof FrameLayout)) return;
+
+        FrameLayout root = (FrameLayout) content;
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Color.rgb(12, 9, 7));
+        overlay.setClickable(true);
+        overlay.setFocusable(true);
+
+        ImageView artwork = new ImageView(this);
+        artwork.setImageResource(R.drawable.splash_anim);
+        artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        overlay.addView(artwork, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        root.addView(overlay, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        overlay.bringToFront();
+        launchSplashOverlay = overlay;
+
+        if (artwork.getDrawable() instanceof AnimationDrawable) {
+            ((AnimationDrawable) artwork.getDrawable()).start();
+        }
+    }
+
+    public void hideNativeLaunchSplash() {
+        FrameLayout overlay = launchSplashOverlay;
+        if (overlay == null) return;
+
+        launchSplashOverlay = null;
+        AlphaAnimation fade = new AlphaAnimation(1f, 0f);
+        fade.setDuration(180);
+        fade.setFillAfter(true);
+        fade.setAnimationListener(new Animation.AnimationListener() {
+            @Override public void onAnimationStart(Animation animation) {}
+            @Override public void onAnimationRepeat(Animation animation) {}
+            @Override public void onAnimationEnd(Animation animation) {
+                mainHandler.post(() -> {
+                    if (overlay.getParent() instanceof FrameLayout) {
+                        ((FrameLayout) overlay.getParent()).removeView(overlay);
+                    }
+                });
+            }
+        });
+        overlay.startAnimation(fade);
     }
 }

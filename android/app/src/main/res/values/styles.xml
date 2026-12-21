@@ -26,7 +26,9 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_anim</item>
         <item name="windowSplashScreenAnimationDuration">1000</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
-        <item name="android:background">@drawable/splash</item>
+        <!-- Keep the forced Android 12 system splash simple. MainActivity immediately hands off
+             to the full branded native overlay, avoiding a second logo over the full artwork. -->
+        <item name="android:background">#0c0907</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowTranslucentNavigation">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>

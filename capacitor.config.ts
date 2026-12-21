@@ -27,12 +27,11 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      // A zero duration makes Capacitor skip its overlay entirely, exposing the blank WebView
-      // while the remote app starts. Keep the native artwork over the first WebView frame until
-      // AppBootstrap hides it after session restoration.
-      launchShowDuration: 500,
-      launchAutoHide: false,
-      launchFadeOutDuration: 320,
+      // MainActivity owns the full-screen native branded overlay. Disable Capacitor's second
+      // overlay so startup has one continuous native splash until session bootstrap completes.
+      launchShowDuration: 0,
+      launchAutoHide: true,
+      launchFadeOutDuration: 0,
       backgroundColor: '#0c0907',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',

@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { isNativeApp } from '@/lib/client/native-app'
 
 const MAX_SPLASH_MS = 5000
@@ -6,15 +6,22 @@ const MAX_SPLASH_MS = 5000
 let initialized = false
 let splashHidden = false
 
+const NativeLaunchSplash = registerPlugin<{ hide: () => Promise<void> }>('NativeLaunchSplash')
+
 async function hideNativeSplash() {
   if (splashHidden || !isNativeApp()) return
   splashHidden = true
 
   try {
-    const { SplashScreen } = await import('@capacitor/splash-screen')
-    await SplashScreen.hide({ fadeOutDuration: 180 })
+    await NativeLaunchSplash.hide()
   } catch {
-    // ignore
+    // Older installed APKs do not have the native full-screen overlay plugin yet.
+    try {
+      const { SplashScreen } = await import('@capacitor/splash-screen')
+      await SplashScreen.hide({ fadeOutDuration: 180 })
+    } catch {
+      // ignore
+    }
   }
 }
 
