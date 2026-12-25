@@ -462,7 +462,11 @@ export function useBillCatalogLoading() {
 
   useEffect(() => {
     billCatalogLoadingListeners.add(setLoading)
-    setLoading(billCatalogLoading)
+    // The provider list starts with network names only. Keep the initial state in
+    // loading mode until the first catalog request resolves, instead of briefly
+    // rendering an empty plan list between the first render and fetch startup.
+    const hasPlans = networkProvidersSnapshot.some(provider => (provider.dataBundles?.length ?? 0) > 0)
+    setLoading(billCatalogLoading || !hasPlans)
     return () => {
       billCatalogLoadingListeners.delete(setLoading)
     }
