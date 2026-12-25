@@ -41,7 +41,7 @@ import androidx.webkit.WebViewFeature;
 
 public class MainActivity extends BridgeActivity {
     private static final String OFFLINE_ASSET = "file:///android_asset/public/offline.html";
-    private static final String APP_URL = "https://www.mafitapay.com/";
+    private static final String APP_URL = "https://www.mafitapay.com/dashboard";
     private static final long RESTORE_COOLDOWN_MS = 2500;
 
     /** Reloading past this many consecutive failures is hammering a host that is not coming back. */
@@ -76,6 +76,14 @@ public class MainActivity extends BridgeActivity {
     private ConnectivityManager.NetworkCallback networkCallback;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private FrameLayout launchSplashOverlay;
+    private final long startupStartedAt = SystemClock.elapsedRealtime();
+    private boolean firstWebPageStartedLogged = false;
+    private boolean firstWebPageFinishedLogged = false;
+
+    public void logNativeStartupStage(String stage) {
+        long elapsed = SystemClock.elapsedRealtime() - startupStartedAt;
+        Log.i("MafitaPayStartup", stage + " elapsed_ms=" + elapsed);
+    }
 
     @Override
     public void onResume() {
@@ -340,6 +348,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        logNativeStartupStage("activity-onCreate-start");
         SplashScreen.installSplashScreen(this);
         registerPlugin(BiometricAuthPlugin.class);
         registerPlugin(EmailAppPlugin.class);
@@ -348,6 +357,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         showNativeLaunchSplash();
+        logNativeStartupStage("native-brand-overlay-visible");
 
         makeNavigationBarTransparent();
 
@@ -395,6 +405,10 @@ public class MainActivity extends BridgeActivity {
                 public void onPageStarted(WebView view, String url, Bitmap favicon) {
                     mainFrameNavigationStarted = !isOfflineDocument(url);
                     mainFrameLoadFailed = false;
+                    if (isAppDocumentUrl(url) && !firstWebPageStartedLogged) {
+                        firstWebPageStartedLogged = true;
+                        logNativeStartupStage("first-webview-page-started");
+                    }
                     super.onPageStarted(view, url, favicon);
                 }
 
@@ -403,6 +417,10 @@ public class MainActivity extends BridgeActivity {
                     super.onPageFinished(view, url);
                     mainFrameNavigationStarted = false;
                     if (isAppDocumentUrl(url)) {
+                        if (!firstWebPageFinishedLogged) {
+                            firstWebPageFinishedLogged = true;
+                            logNativeStartupStage("first-webview-page-finished");
+                        }
                         rememberAppUrl(url);
                         // onPageFinished also fires for a failed load, so only a clean one may
                         // hand the retry budget back.
@@ -530,6 +548,7 @@ public class MainActivity extends BridgeActivity {
         FrameLayout overlay = launchSplashOverlay;
         if (overlay == null) return;
 
+        logNativeStartupStage("splash-hide-requested");
         launchSplashOverlay = null;
         AlphaAnimation fade = new AlphaAnimation(1f, 0f);
         fade.setDuration(180);

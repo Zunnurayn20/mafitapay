@@ -14,4 +14,13 @@ public class NativeLaunchSplashPlugin extends Plugin {
         }
         call.resolve();
     }
+
+    @PluginMethod
+    public void mark(PluginCall call) {
+        String stage = call.getString("stage", "unknown");
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).logNativeStartupStage(stage);
+        }
+        call.resolve();
+    }
 }

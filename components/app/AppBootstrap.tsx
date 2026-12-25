@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { hideNativeSplashWhenReady, initializeNativeShell } from '@/lib/client/native-shell'
+import { hideNativeSplashWhenReady, initializeNativeShell, markNativeStartupStage } from '@/lib/client/native-shell'
 import { initializePushNotifications } from '@/lib/client/native-push'
 import { isNativeApp } from '@/lib/client/native-app'
 import { useAppStore } from '@/store'
@@ -13,7 +13,8 @@ export function AppBootstrap() {
 
   useEffect(() => {
     void initializeNativeShell()
-    void bootstrap()
+    markNativeStartupStage('session-bootstrap-start')
+    void bootstrap().then(() => markNativeStartupStage('session-bootstrap-resolved'))
   }, [bootstrap])
 
   useEffect(() => {

@@ -6,7 +6,15 @@ const MAX_SPLASH_MS = 5000
 let initialized = false
 let splashHidden = false
 
-const NativeLaunchSplash = registerPlugin<{ hide: () => Promise<void> }>('NativeLaunchSplash')
+const NativeLaunchSplash = registerPlugin<{
+  hide: () => Promise<void>
+  mark: (options: { stage: string }) => Promise<void>
+}>('NativeLaunchSplash')
+
+export function markNativeStartupStage(stage: string) {
+  if (!isNativeApp()) return
+  void NativeLaunchSplash.mark({ stage }).catch(() => undefined)
+}
 
 async function hideNativeSplash() {
   if (splashHidden || !isNativeApp()) return

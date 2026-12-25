@@ -1,6 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
-const productionServerUrl = 'https://www.mafitapay.com'
+// Starting on /dashboard skips the root redirect on a cold native launch. The dashboard
+// server layout still sends signed-out users to /login and shows upgrade mode when enabled.
+const productionServerUrl = 'https://www.mafitapay.com/dashboard'
 const serverUrl = process.env.MAFITAPAY_MOBILE_SERVER_URL?.trim() || productionServerUrl
 const serverHost = new URL(serverUrl).hostname
 
