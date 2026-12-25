@@ -318,13 +318,23 @@ export function QuickActions() {
           )
         })}
 
-        <ActionTile
-          label="Stocks"
-          tint={ACTION_META.stocks.tint}
-          Icon={ACTION_META.stocks.icon}
-          onClick={openStocks}
-          labelClassName={labelClassName}
-        />
+        {cryptoQuickActionEnabled ? (
+          <ActionTile
+            label="Crypto"
+            tint={ACTION_META.crypto.tint}
+            Icon={ACTION_META.crypto.icon}
+            onClick={openCrypto}
+            labelClassName={labelClassName}
+          />
+        ) : (
+          <ActionTile
+            label="Stocks"
+            tint={ACTION_META.stocks.tint}
+            Icon={ACTION_META.stocks.icon}
+            onClick={openStocks}
+            labelClassName={labelClassName}
+          />
+        )}
 
         <ActionTile
           label="More"
@@ -383,10 +393,10 @@ export function QuickActions() {
 
             {cryptoQuickActionEnabled ? (
               <ActionTile
-                label="Crypto"
-                tint={ACTION_META.crypto.tint}
-                Icon={ACTION_META.crypto.icon}
-                onClick={openCrypto}
+                label="Stocks"
+                tint={ACTION_META.stocks.tint}
+                Icon={ACTION_META.stocks.icon}
+                onClick={openStocks}
               />
             ) : null}
 
