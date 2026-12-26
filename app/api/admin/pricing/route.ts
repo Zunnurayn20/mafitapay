@@ -105,9 +105,31 @@ function parseMarginBody(body: Record<string, unknown>) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const admin = await requireAdminUser()
   if (!admin) return unauthorized()
+
+  if (new URL(request.url).searchParams.get('catalog') === 'bilalsadasub') {
+    try {
+      const plans = await getPricedBilalsadasubPlans({ forceRefresh: true })
+      return NextResponse.json({
+        success: true,
+        data: plans.map(plan => ({
+          vendor: 'bilalsadasub' as const,
+          network: plan.network,
+          planType: plan.planTypeNormalized,
+          variationCode: String(plan.planId),
+          label: `${plan.size}${plan.validity ? ` · ${plan.validity}` : ''}`,
+          costNgn: plan.costNgn,
+          retailNgn: plan.retailNgn,
+          manualRetailNgn: plan.manualRetailNgn,
+        })),
+      }, { headers: { 'Cache-Control': 'no-store' } })
+    } catch (error) {
+      console.error('[admin] unable to refresh Bilal SadaSub pricing catalog', error)
+      return NextResponse.json({ success: false, error: 'Unable to load Bilal SadaSub plans right now. Try again.' }, { status: 503 })
+    }
+  }
 
   const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, bilalsadasubPlans, bilalsadasubPlanTypes, baseNetworkProviders] = await Promise.all([
     loadPricingRulesForAdmin(),

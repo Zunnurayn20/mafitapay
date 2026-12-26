@@ -126,6 +126,7 @@ export function DisabledPlansClient({ initialPlans, catalog }: { initialPlans: D
         setVendor(nextVendor); setNetworkId(''); setCategory(''); setQuery('')
         if (nextVendor === 'bardetech') void refreshBardetechCatalog()
         if (nextVendor === 'alrahuzdata') void refreshAlrahuzdataCatalog()
+        if (nextVendor === 'bilalsadasub') void refreshBilalsadasubCatalog()
       }}>
         {Object.entries(VENDOR_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </AdminSelect>
@@ -181,7 +182,7 @@ export function DisabledPlansClient({ initialPlans, catalog }: { initialPlans: D
         const disabled = plans.some(item => item.vendor === plan.vendor && item.networkId === plan.networkId && item.planId === plan.planId)
         return <tr key={key} className="border-t border-slate-100"><td className="px-4 py-3 font-semibold text-slate-800">{plan.network}</td><td className="px-4 py-3 text-slate-600">{plan.category || '—'}</td><td className="px-4 py-3 text-slate-800">{plan.label}</td><td className="px-4 py-3 text-slate-600">{plan.validity}</td><td className="px-4 py-3 font-semibold text-slate-800">{formatNaira(plan.retailNgn)}</td><td className="px-4 py-3"><PlanSwitch plan={plan} disabled={disabled} /></td></tr>
       })}
-      {!filteredPlans.length && <tr><td colSpan={6} className="py-8 text-center text-slate-500">{catalogLoading ? 'Loading plans…' : catalogError ? 'Bardetech plans could not be loaded.' : 'No plans match these filters.'}</td></tr>}
+      {!filteredPlans.length && <tr><td colSpan={6} className="py-8 text-center text-slate-500">{catalogLoading ? 'Loading plans…' : catalogError ? `${VENDOR_LABELS[vendor]} plans could not be loaded.` : 'No plans match these filters.'}</td></tr>}
     </tbody></AdminTable>
     <div className="border-t border-slate-200 pt-5">
       <h3 className="text-sm font-bold text-slate-900">Disabled plans</h3>

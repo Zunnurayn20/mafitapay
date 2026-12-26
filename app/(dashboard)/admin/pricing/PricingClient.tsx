@@ -116,9 +116,12 @@ export function PricingClient({
 }) {
   const router = useRouter()
   const [rules, setRules] = useState(initialRules)
+  const [availablePlans, setAvailablePlans] = useState(plans)
   const initialDefaultRule = initialRules.find(rule => rule.scope === 'GLOBAL' && !rule.vendor) ?? null
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [catalogLoading, setCatalogLoading] = useState(false)
+  const [catalogError, setCatalogError] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [simpleVendor, setSimpleVendor] = useState<'' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'>('')
   const [simplePlanKey, setSimplePlanKey] = useState('')
@@ -168,7 +171,7 @@ export function PricingClient({
   const providerRule = simpleVendor
     ? rules.find(rule => rule.scope === 'GLOBAL' && rule.vendor === simpleVendor) ?? null
     : defaultRule
-  const providerPlans = simpleVendor ? plans.filter(plan => plan.vendor === simpleVendor) : []
+  const providerPlans = simpleVendor ? availablePlans.filter(plan => plan.vendor === simpleVendor) : []
   const selectedPlan = providerPlans.find(plan => `${plan.vendor}:${plan.network}:${plan.planType}:${plan.variationCode}` === simplePlanKey) ?? null
   const planRule = selectedPlan ? findPlanRule(rules, selectedPlan) : null
   const targetRule = selectedPlan ? planRule : providerRule
@@ -200,6 +203,29 @@ export function PricingClient({
     setSimpleProfitValue(sourceRule?.marginBps
       ? String(sourceRule.marginBps / 100)
       : String((sourceRule?.marginKobo ?? 0) / 100))
+    setCatalogError('')
+    if (value === 'bilalsadasub') void refreshBilalsadasubPlans()
+  }
+
+  async function refreshBilalsadasubPlans() {
+    setCatalogLoading(true)
+    setCatalogError('')
+    try {
+      const response = await fetch('/api/admin/pricing?catalog=bilalsadasub', { cache: 'no-store' })
+      const result = await response.json()
+      if (!response.ok || !result.success || !Array.isArray(result.data)) {
+        throw new Error(result.error || 'Unable to load Bilal SadaSub plans right now. Try again.')
+      }
+      setAvailablePlans(current => [
+        ...current.filter(plan => plan.vendor !== 'bilalsadasub'),
+        ...(result.data as PricingPlanOption[]),
+      ])
+      if (result.data.length === 0) setCatalogError('Bilal SadaSub returned no available plans.')
+    } catch (caught) {
+      setCatalogError(caught instanceof Error ? caught.message : 'Unable to load Bilal SadaSub plans right now. Try again.')
+    } finally {
+      setCatalogLoading(false)
+    }
   }
 
   function selectSimplePlan(value: string) {
@@ -504,11 +530,12 @@ export function PricingClient({
               Individual plan
               <AdminSelect
                 value={simplePlanKey}
-                disabled={!simpleVendor || providerPlans.length === 0}
+                disabled={!simpleVendor || catalogLoading || providerPlans.length === 0}
                 onChange={event => selectSimplePlan(event.target.value)}
               >
                 {!simpleVendor ? <option value="">Choose a provider first</option> : null}
-                {simpleVendor && providerPlans.length === 0 ? <option value="">No plans loaded</option> : null}
+                {simpleVendor && catalogLoading ? <option value="">Loading plans…</option> : null}
+                {simpleVendor && !catalogLoading && providerPlans.length === 0 ? <option value="">No plans loaded</option> : null}
                 {simpleVendor && providerPlans.length > 0 ? <option value="">All {VENDOR_LABELS[simpleVendor]} plans</option> : null}
                 {providerPlans.map(plan => {
                   const key = `${plan.vendor}:${plan.network}:${plan.planType}:${plan.variationCode}`
@@ -521,6 +548,12 @@ export function PricingClient({
               </AdminSelect>
               {simpleVendor && providerPlans.length === 0 ? (
                 <span className="block font-normal text-slate-500">No {VENDOR_LABELS[simpleVendor]} plans were loaded. Check the provider catalog before setting a plan price.</span>
+              ) : null}
+              {simpleVendor === 'bilalsadasub' ? (
+                <span className="block font-normal text-slate-500">
+                  {catalogLoading ? 'Refreshing Bilal SadaSub plans…' : catalogError || 'Plan list refreshes when you select Bilal SadaSub.'}
+                  {!catalogLoading ? <button type="button" onClick={() => void refreshBilalsadasubPlans()} className="ml-1 font-semibold text-emerald-700 underline underline-offset-2">Refresh</button> : null}
+                </span>
               ) : null}
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-slate-600">
