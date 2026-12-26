@@ -217,7 +217,7 @@ export default async function AdminOverviewPage() {
                     title={entry.balance == null ? (entry.message ?? '') : undefined}
                   >
                     {entry.balance == null
-                      ? (entry.configured ? (entry.provider === 'billstack' ? 'N/A' : 'Error') : 'Off')
+                      ? (entry.configured ? (entry.balanceSupported === false ? 'N/A' : 'Error') : 'Off')
                       : formatNaira(entry.balance)}
                   </span>
                 </div>
@@ -226,6 +226,11 @@ export default async function AdminOverviewPage() {
             {liquidity.providers.some(entry => entry.provider === 'billstack' && entry.configured && entry.balance == null) && (
               <p className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">
                 BillStack’s API does not currently provide a merchant balance, so its float is excluded from this total.
+              </p>
+            )}
+            {liquidity.providers.some(entry => entry.provider === 'bilalsadasub' && entry.configured && entry.balance == null) && (
+              <p className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">
+                Bilal SadaSub does not publish a wallet balance API, so check its dashboard for the live float. It is excluded from this total.
               </p>
             )}
           </div>

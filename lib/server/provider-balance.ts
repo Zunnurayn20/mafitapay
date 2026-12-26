@@ -11,6 +11,8 @@ export type ProviderBalance = {
   label: string
   configured: boolean
   balance: number | null
+  /** False when this provider does not publish an API endpoint for live balance checks. */
+  balanceSupported?: boolean
   message?: string
 }
 

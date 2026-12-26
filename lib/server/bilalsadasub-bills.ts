@@ -289,6 +289,7 @@ export async function getBilalsadasubBalance(): Promise<ProviderBalance> {
   // The public docs do not describe a balance endpoint authenticated with the stored API key.
   // Do not call the Basic-auth token-generation route or keep account passwords just for a card.
   return { provider: 'bilalsadasub', label, configured: true, balance: null,
+    balanceSupported: false,
     message: 'Bilal SadaSub does not document an API-key wallet balance lookup.' }
 }
 

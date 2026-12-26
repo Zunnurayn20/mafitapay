@@ -289,6 +289,7 @@ export async function loadAdminOverviewData() {
       label: 'BillStack NGN',
       configured: isBillStackEnabled(),
       balance: null,
+      balanceSupported: false,
       message: 'BillStack’s published API does not document a merchant balance endpoint, so no live naira balance is available here.',
     },
   ]
@@ -298,7 +299,7 @@ export async function loadAdminOverviewData() {
   // coverage number is incomplete instead of showing a shortfall that may not exist. Providers
   // that were never configured are simply not part of this business and are ignored.
   const readable = providerBalances.filter(entry => entry.balance != null)
-  const unreadable = providerBalances.filter(entry => entry.configured && entry.balance == null)
+  const unreadable = providerBalances.filter(entry => entry.configured && entry.balance == null && entry.balanceSupported !== false)
   const totalProviderFloat = readable.length > 0
     ? roundNaira(readable.reduce((sum, entry) => sum + (entry.balance ?? 0), 0))
     : null
@@ -319,7 +320,7 @@ export async function loadAdminOverviewData() {
       customerLiability: totalLiability,
       providerFloat: totalProviderFloat,
       providers: providerBalances,
-      // True when at least one configured provider did not answer, so the float is a floor.
+      // True when at least one configured provider's supported live-balance lookup failed.
       partial: unreadable.length > 0,
       gap: liquidityGap,
       coverage: liquidityCoverage,
