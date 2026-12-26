@@ -80,11 +80,12 @@ export async function POST(req: Request) {
       app_id: appId,
       verification_key: getPrivyJwks(appId),
     })
-    const verifiedEmails = verifiedPrivyUser.linked_accounts
-      .filter((account): account is Extract<typeof verifiedPrivyUser.linked_accounts[number], { type: 'email' }> => (
-        account.type === 'email' && account.verified_at > 0
-      ))
-      .map(account => account.address.trim().toLowerCase())
+    const verifiedEmails = Array.from(new Set(verifiedPrivyUser.linked_accounts.flatMap(account => {
+      if (account.verified_at <= 0) return []
+      if (account.type === 'email') return [account.address.trim().toLowerCase()]
+      if (account.type === 'google_oauth' && account.email) return [account.email.trim().toLowerCase()]
+      return []
+    })))
     const email = requestedEmail
       ? verifiedEmails.find(candidate => candidate === requestedEmail)
       : verifiedEmails.length === 1 ? verifiedEmails[0] : undefined

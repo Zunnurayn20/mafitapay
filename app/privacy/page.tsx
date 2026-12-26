@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         <p>We share only information needed for the relevant purpose with service providers that help us operate MafitaPay, and with authorities or other parties where required by law or needed to protect users and the service. Depending on which features you use, these providers can include:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li><strong className="text-[var(--text)]">Railway</strong> for application hosting and deployment, and <strong className="text-[var(--text)]">Supabase/Postgres infrastructure</strong> for application data storage where configured.</li>
-          <li><strong className="text-[var(--text)]">Privy</strong> for email-based authentication and <strong className="text-[var(--text)]">Resend</strong> for service emails such as verification and security messages.</li>
+          <li><strong className="text-[var(--text)]">Privy</strong> for email-code and Google authentication and <strong className="text-[var(--text)]">Resend</strong> for service emails such as verification and security messages.</li>
           <li><strong className="text-[var(--text)]">Flutterwave</strong> and other payment or banking partners for virtual accounts, collections, transfers, and transaction processing.</li>
           <li>Bill and airtime providers, which may include <strong className="text-[var(--text)]">Bardetech, ASBData, AlrahuzData, and Amigo</strong>, to fulfil the specific service you request.</li>
           <li>Blockchain infrastructure, quote-routing, and exchange services used to create or monitor a crypto transaction. Public transaction details are also shared with the blockchain network when an on-chain transaction is submitted.</li>

@@ -10,6 +10,7 @@ import { PasswordInput } from '@/components/auth/PasswordInput'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PrivyAuthAction } from '@/components/auth/PrivyAuthAction'
+import { PrivyGoogleAction } from '@/components/auth/PrivyGoogleAction'
 import { CheckEmailPanel } from '@/components/auth/CheckEmailPanel'
 import { EMAIL_RE } from '@/lib/auth/validation'
 import { applyTheme } from '@/lib/client/native-system-bars'
@@ -132,6 +133,8 @@ export default function LoginPage() {
         {!emailCodeSent ? <Input variant="auth" label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" leadingIcon={<Mail size={20} />} value={email} onChange={event => setEmail(event.target.value)} onBlur={() => setEmailTouched(true)} error={emailError || undefined} /> : null}
         <PrivyAuthAction intent="login" email={normalizedEmail} onCodeSentChange={setEmailCodeSent} />
       </div> : null}
+
+      {!deviceHint && privyEnabled ? <div className="mt-5"><PrivyGoogleAction intent="login" /></div> : null}
 
       {!deviceHint ? <div className="mt-auto pt-2 text-center text-[15px] text-[var(--text2)]">New to MafitaPay? <button type="button" className="inline-flex min-h-11 items-center font-semibold text-[var(--gold2)]" onClick={() => router.push('/register')}>Create account</button></div> : null}
     </div>}

@@ -29,12 +29,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <PrivyProvider
       appId={privyAppId}
       config={{
-        loginMethods: ['email'],
+        loginMethods: ['email', 'google'],
         appearance: {
           theme: 'dark',
           accentColor: '#caa560',
           landingHeader: 'Welcome to MafitaPay',
-          loginMessage: 'Sign in or create your MafitaPay account with email.',
+          loginMessage: 'Sign in or create your MafitaPay account with email or Google.',
         },
         embeddedWallets: {
           ethereum: { createOnLogin: 'off' },
