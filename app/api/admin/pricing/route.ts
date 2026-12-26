@@ -22,6 +22,7 @@ import { getPricedAmigoPlans } from '@/lib/server/amigo-bills'
 import { getPricedAsbdataPlans, listAsbdataPlanTypes } from '@/lib/server/asbdata-bills'
 import { getPricedBardetechPlans, listBardetechPlanTypes } from '@/lib/server/bardetech-bills'
 import { getPricedAlrahuzdataPlans, listAlrahuzdataPlanTypes } from '@/lib/server/alrahuzdata-bills'
+import { getPricedBilalsadasubPlans, listBilalsadasubPlanTypes } from '@/lib/server/bilalsadasub-bills'
 import { isFlutterwaveBillsEnabled, listFlutterwaveDataBundleNetworkProviders } from '@/lib/server/flutterwave-bills'
 
 /** Drop fields that do not apply to the chosen scope so unique targets stay consistent. */
@@ -108,7 +109,7 @@ export async function GET() {
   const admin = await requireAdminUser()
   if (!admin) return unauthorized()
 
-  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, baseNetworkProviders] = await Promise.all([
+  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, bilalsadasubPlans, bilalsadasubPlanTypes, baseNetworkProviders] = await Promise.all([
     loadPricingRulesForAdmin(),
     getPricedAmigoPlans().catch(() => []),
     getPricedAsbdataPlans().catch(() => []),
@@ -117,6 +118,8 @@ export async function GET() {
     listBardetechPlanTypes(),
     getPricedAlrahuzdataPlans().catch(() => []),
     listAlrahuzdataPlanTypes(),
+    getPricedBilalsadasubPlans().catch(() => []),
+    listBilalsadasubPlanTypes(),
     getNetworkProviders(),
   ])
 
@@ -174,6 +177,10 @@ export async function GET() {
       variationCode: String(plan.planId), costNgn: plan.costNgn, marginNgn: plan.marginNgn,
       retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
     })),
+    ...bilalsadasubPlans.slice(0, 4).map(plan => ({
+      vendor: 'bilalsadasub' as const, name: `${plan.network} ${plan.size}`, variationCode: String(plan.planId),
+      costNgn: plan.costNgn, marginNgn: plan.marginNgn, retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
+    })),
     ...flutterwavePlans.slice(0, 4).map(plan => ({ vendor: 'flutterwave' as const, ...plan })),
   ]
 
@@ -187,6 +194,7 @@ export async function GET() {
     ...asbdataPlanTypes,
     ...bardetechPlanTypes,
     ...alrahuzdataPlanTypes,
+    ...bilalsadasubPlanTypes,
     ...amigoPlans.map(plan => plan.planType),
   ])).sort()
 

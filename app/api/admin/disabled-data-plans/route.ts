@@ -3,8 +3,9 @@ import { requireAdminUser, unauthorized } from '@/lib/server/auth'
 import { getDisabledDataPlans, insertAuditLog, setDataPlanDisabled, setDataPlansDisabled } from '@/lib/server/data'
 import { getPricedBardetechPlans } from '@/lib/server/bardetech-bills'
 import { getPricedAlrahuzdataPlans } from '@/lib/server/alrahuzdata-bills'
+import { getPricedBilalsadasubPlans } from '@/lib/server/bilalsadasub-bills'
 
-const VENDORS = new Set(['amigo', 'asbdata', 'bardetech', 'alrahuzdata', 'flutterwave'])
+const VENDORS = new Set(['amigo', 'asbdata', 'bardetech', 'alrahuzdata', 'bilalsadasub', 'flutterwave'])
 
 export async function GET(request: Request) {
   const admin = await requireAdminUser()
@@ -43,6 +44,19 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, error: 'Unable to load AlrahuzData plans right now. Try again.' }, { status: 503 })
     }
   }
+  if (new URL(request.url).searchParams.get('catalog') === 'bilalsadasub') {
+    try {
+      const plans = await getPricedBilalsadasubPlans({ forceRefresh: true, includeDisabled: true })
+      return NextResponse.json({ success: true, data: plans.map(plan => ({
+        vendor: 'bilalsadasub' as const, networkId: plan.networkId, network: plan.network,
+        planId: String(plan.planId), category: plan.planType, label: plan.size,
+        validity: plan.validity, retailNgn: plan.retailNgn,
+      })) }, { headers: { 'Cache-Control': 'no-store' } })
+    } catch (error) {
+      console.error('[admin] unable to load Bilal SadaSub plan catalog', error)
+      return NextResponse.json({ success: false, error: 'Unable to load Bilal SadaSub plans right now. Try again.' }, { status: 503 })
+    }
+  }
   return NextResponse.json({ success: true, data: await getDisabledDataPlans() })
 }
 
@@ -67,19 +81,19 @@ export async function PATCH(request: Request) {
     if (typeof body.disabled !== 'boolean' || body.plans.length < 1 || body.plans.length > 2000) {
       return NextResponse.json({ success: false, error: 'Choose between 1 and 2,000 plans and provide an enabled status.' }, { status: 400 })
     }
-    const plans = body.plans.map((value): { vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'; networkId: number; planId: string } | null => {
+    const plans = body.plans.map((value): { vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'; networkId: number; planId: string } | null => {
       if (!value || typeof value !== 'object' || Array.isArray(value)) return null
       const item = value as Record<string, unknown>
       const itemVendor = typeof item.vendor === 'string' ? item.vendor.trim().toLowerCase() : ''
       const itemNetworkId = Number(item.networkId)
       const itemPlanId = typeof item.planId === 'string' ? item.planId.trim() : ''
       if (!VENDORS.has(itemVendor) || !Number.isInteger(itemNetworkId) || itemNetworkId <= 0 || !itemPlanId || itemPlanId.length > 100) return null
-      return { vendor: itemVendor as 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave', networkId: itemNetworkId, planId: itemPlanId }
+      return { vendor: itemVendor as 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave', networkId: itemNetworkId, planId: itemPlanId }
     })
     if (plans.some(plan => !plan)) {
       return NextResponse.json({ success: false, error: 'One or more plan selections are invalid.' }, { status: 400 })
     }
-    const validPlans = plans as Array<{ vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'; networkId: number; planId: string }>
+    const validPlans = plans as Array<{ vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'; networkId: number; planId: string }>
     const data = await setDataPlansDisabled({ plans: validPlans, disabled: body.disabled, reason, disabledBy: admin.email })
     await insertAuditLog({
       actorUserId: admin.id,
@@ -96,7 +110,7 @@ export async function PATCH(request: Request) {
   }
 
   const plans = await setDataPlanDisabled({
-    vendor: vendor as 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave',
+    vendor: vendor as 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave',
     networkId,
     planId,
     disabled,

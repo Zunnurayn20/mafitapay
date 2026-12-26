@@ -202,7 +202,7 @@ function getSpecialBundleContext(bundle: { itemName: string; validity?: string }
 type BundlePriceComparison = {
   label: string
   amount: number
-  provider?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata'
+  provider?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub'
 }
 
 /**
@@ -258,7 +258,7 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
     const megabytes = sizeMatch
       ? Number((Number(sizeMatch[1]) * (sizeMatch[2].startsWith('g') ? 1000 : 1)).toFixed(4))
       : null
-    const monthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+    const monthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata', 'bilalsadasub'].includes(bundle.provider || '')
       && isMonthlyRouteValidity(bundle.validity)
     const preferredProvider = monthlyRoute
       && megabytes === 1000
@@ -266,7 +266,7 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
       && bundle.amount <= 530 + 0.009
       ? 'amigo'
       : megabytes === 5000 ? 'bardetech' : 'asbdata'
-    const groupedProvider = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+    const groupedProvider = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata', 'bilalsadasub'].includes(bundle.provider || '')
     return (
     (bundle.provider === preferredProvider ? 0 : groupedProvider ? 1 : 2) * 2
     + (bundle.planType?.toUpperCase() === 'SME2' ? 1 : 0)
@@ -278,11 +278,11 @@ function collapseEquivalentSmeRoutes(bundles: BillDataBundle[]) {
   for (const bundle of sorted) {
     // The purchase API supports cross-provider retries for Amigo SME plans too. Include Amigo
     // here so its equivalent Airtel (and other network) SME options collapse into that route.
-    const isSmeRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+    const isSmeRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata', 'bilalsadasub'].includes(bundle.provider || '')
       && (bundle.planType?.toUpperCase() === 'SME' || bundle.planType?.toUpperCase() === 'SME2')
-    const isMonthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+    const isMonthlyRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata', 'bilalsadasub'].includes(bundle.provider || '')
       && isMonthlyRouteValidity(bundle.validity)
-    const isGiftingRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata'].includes(bundle.provider || '')
+    const isGiftingRoute = ['amigo', 'bardetech', 'asbdata', 'alrahuzdata', 'bilalsadasub'].includes(bundle.provider || '')
       && getPlanCategory(bundle).toUpperCase() === 'GIFTING'
     if (!isSmeRoute && !isMonthlyRoute && !isGiftingRoute) {
       selected.add(bundle)
@@ -355,7 +355,7 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
     itemCode?: string
     providerPlanId?: string
     providerNetworkId?: number
-    providerName?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata'
+    providerName?: 'flutterwave' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub'
   } | null>(null)
   const billRequestStorageKey = user?.id ? `mafita:bill-request:${user.id}` : null
   const needsProvider = serviceConfig?.requiresNetwork ?? false
@@ -951,6 +951,8 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
                       ? { label: 'Promo', className: isMtnFiveGbException || isGradientOffer ? fiveGbOfferBadge : blueOfferBadge }
                       : bundle.provider === 'alrahuzdata'
                         ? { label: 'Best deal', className: blueOfferBadge }
+                        : bundle.provider === 'bilalsadasub'
+                          ? { label: 'Best deal', className: blueOfferBadge }
                       : null
                 return (
                   <button

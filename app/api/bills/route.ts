@@ -12,16 +12,19 @@ import { ensureBardetechBillSyncScheduler } from '@/lib/server/bardetech-bill-sy
 import { ensureAsbdataBillSyncScheduler, syncAsbdataBill } from '@/lib/server/asbdata-bill-sync'
 import { createAlrahuzdataDataPayment, getAlrahuzdataPlanForPurchase, getPricedAlrahuzdataPlans, isAlrahuzdataBillsEnabled, listAlrahuzdataDataBundleNetworkProvidersSafe, type PricedAlrahuzdataPlan } from '@/lib/server/alrahuzdata-bills'
 import { ensureAlrahuzdataBillSyncScheduler, syncAlrahuzdataBill } from '@/lib/server/alrahuzdata-bill-sync'
+import { createBilalsadasubAirtimePayment, createBilalsadasubDataPayment, getBilalsadasubNetworkId, getBilalsadasubPlanForPurchase, getPricedBilalsadasubPlans, isBilalsadasubBillsEnabled, listBilalsadasubDataBundleNetworkProvidersSafe, type PricedBilalsadasubPlan } from '@/lib/server/bilalsadasub-bills'
+import { ensureBilalsadasubBillSyncScheduler, syncBilalsadasubBill } from '@/lib/server/bilalsadasub-bill-sync'
 import { generateRef } from '@/lib/utils'
 import { loadPricingRules, normalizePlanType, pricePlanNgn } from '@/lib/server/data-pricing'
 import type { AmigoDataPaymentResult } from '@/lib/server/amigo-bills'
 import type { AsbdataPaymentResult } from '@/lib/server/asbdata-bills'
 import type { BardetechPaymentResult } from '@/lib/server/bardetech-bills'
 import type { AlrahuzdataPaymentResult } from '@/lib/server/alrahuzdata-bills'
+import type { BilalsadasubPaymentResult } from '@/lib/server/bilalsadasub-bills'
 import type { FlutterwaveBillPaymentResult } from '@/lib/server/flutterwave-bills'
 import type { BillProvider, Transaction } from '@/types'
 
-type AirtimeProvider = 'bardetech' | 'asbdata'
+type AirtimeProvider = 'bardetech' | 'asbdata' | 'bilalsadasub'
 
 const BILL_REQUEST_ID_PATTERN = /^bill_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -147,6 +150,7 @@ type EquivalentDataFallbackPlan =
   | { provider: 'bardetech'; plan: PricedBardetechPlan }
   | { provider: 'asbdata'; plan: PricedAsbdataPlan }
   | { provider: 'alrahuzdata'; plan: PricedAlrahuzdataPlan }
+  | { provider: 'bilalsadasub'; plan: PricedBilalsadasubPlan }
 
 function getEquivalentPlanType(candidate: EquivalentDataFallbackPlan) {
   return candidate.provider === 'amigo'
@@ -174,7 +178,7 @@ async function getEquivalentDataFallbackPlans(input: {
   size: string
   validity: string
   retailNgn: number
-  excludeProvider: 'amigo' | 'bardetech' | 'asbdata' | 'alrahuzdata'
+  excludeProvider: 'amigo' | 'bardetech' | 'asbdata' | 'alrahuzdata' | 'bilalsadasub'
   excludePlanId: number
   excludePlanType: string
 }): Promise<EquivalentDataFallbackPlan[]> {
@@ -197,6 +201,7 @@ async function getEquivalentDataFallbackPlans(input: {
     ...bardetechResult.plans.map(plan => ({ provider: 'bardetech' as const, plan })),
     ...asbdataResult.plans.map(plan => ({ provider: 'asbdata' as const, plan })),
     ...alrahuzdataResult.plans.map(plan => ({ provider: 'alrahuzdata' as const, plan })),
+    ...(isBilalsadasubBillsEnabled() ? (await getPricedBilalsadasubPlans().catch(() => [])).map(plan => ({ provider: 'bilalsadasub' as const, plan })) : []),
   ]
   const candidates = allCandidates.filter(candidate => {
     const reasons: string[] = []
@@ -239,6 +244,7 @@ async function getEquivalentDataFallbackPlans(input: {
     bardetechCatalog: bardetechResult.error ? `unavailable: ${bardetechResult.error}` : 'loaded',
     asbdataCatalog: asbdataResult.error ? `unavailable: ${asbdataResult.error}` : 'loaded',
     alrahuzdataCatalog: alrahuzdataResult.error ? `unavailable: ${alrahuzdataResult.error}` : 'loaded',
+    bilalsadasubCatalog: isBilalsadasubBillsEnabled() ? 'loaded' : 'provider disabled',
     matched: candidates.map(candidate => ({ provider: candidate.provider, planId: candidate.plan.planId, planType: getEquivalentPlanType(candidate), costNgn: candidate.plan.costNgn })),
   }))
 
@@ -259,6 +265,7 @@ function getConfiguredAirtimeProviders(): AirtimeProvider[] {
   return [
     ...(isBardetechBillsEnabled() ? ['bardetech' as const] : []),
     ...(isAsbdataBillsEnabled() ? ['asbdata' as const] : []),
+    ...(isBilalsadasubBillsEnabled() ? ['bilalsadasub' as const] : []),
   ]
 }
 
@@ -266,7 +273,7 @@ function getConfiguredAirtimeProviders(): AirtimeProvider[] {
 function hasProviderForBillType(type: BillProvider['type']) {
   if (type === 'airtime') return getConfiguredAirtimeProviders().length > 0
   if (isFlutterwaveBillsEnabled() && isFlutterwaveBillTypeSupported(type)) return true
-  if (type === 'data') return isAsbdataBillsEnabled() || isAmigoBillsEnabled() || isBardetechBillsEnabled() || isAlrahuzdataBillsEnabled()
+  if (type === 'data') return isAsbdataBillsEnabled() || isAmigoBillsEnabled() || isBardetechBillsEnabled() || isAlrahuzdataBillsEnabled() || isBilalsadasubBillsEnabled()
   return false
 }
 
@@ -275,6 +282,7 @@ export async function GET(req: Request) {
   ensureBardetechBillSyncScheduler()
   ensureAsbdataBillSyncScheduler()
   ensureAlrahuzdataBillSyncScheduler()
+  ensureBilalsadasubBillSyncScheduler()
   const user = await requireUser()
   if (!user) return unauthorized()
 
@@ -318,6 +326,9 @@ export async function GET(req: Request) {
   if (isAlrahuzdataBillsEnabled()) {
     networkProviders = await listAlrahuzdataDataBundleNetworkProvidersSafe(networkProviders, { forceRefresh })
   }
+  if (isBilalsadasubBillsEnabled()) {
+    networkProviders = await listBilalsadasubDataBundleNetworkProvidersSafe(networkProviders, { forceRefresh })
+  }
 
   const flutterwavePricingRules = await loadPricingRules()
   networkProviders = networkProviders.map(network => ({
@@ -339,8 +350,8 @@ export async function GET(req: Request) {
     dataBundles: network.dataBundles?.filter(bundle => (
       !isDataPlanCategoryDisabled(disabledDataPlanCategories, 'network', network.name)
       && !isDataPlanCategoryDisabled(disabledDataPlanCategories, 'plan_type', bundle.planType)
-      && !(bundle.provider === 'flutterwave' && bundle.providerNetworkId !== undefined
-        && disabledDataPlans.some(plan => plan.vendor === 'flutterwave'
+      && !(['flutterwave', 'bilalsadasub'].includes(bundle.provider || '') && bundle.providerNetworkId !== undefined
+        && disabledDataPlans.some(plan => plan.vendor === bundle.provider
           && plan.networkId === bundle.providerNetworkId
           && plan.planId === (bundle.providerPlanId || bundle.itemCode)))
     )),
@@ -380,6 +391,8 @@ async function handleBillPayment(req: Request) {
   ensureFlutterwaveBillSyncScheduler()
   ensureBardetechBillSyncScheduler()
   ensureAsbdataBillSyncScheduler()
+  ensureAlrahuzdataBillSyncScheduler()
+  ensureBilalsadasubBillSyncScheduler()
   void kickPendingFlutterwaveBillSync()
   const body = await req.json()
   const user = await requireUser()
@@ -491,7 +504,9 @@ async function handleBillPayment(req: Request) {
     for (const airtimeProvider of getConfiguredAirtimeProviders()) {
       const networkId = airtimeProvider === 'bardetech'
         ? getBardetechNetworkId(provider || '')
-        : getAsbdataNetworkId(provider || '')
+        : airtimeProvider === 'asbdata'
+          ? getAsbdataNetworkId(provider || '')
+          : getBilalsadasubNetworkId(provider || '')
       if (networkId !== undefined) airtimeNetworkIds.set(airtimeProvider, networkId)
     }
     if (airtimeNetworkIds.size === 0) {
@@ -505,12 +520,15 @@ async function handleBillPayment(req: Request) {
   const hasPlanSelection = Boolean(providerPlanId) && Number.isFinite(providerNetworkId)
   const resolvedDataProvider = selectedProvider.type !== 'data' || !hasPlanSelection
     ? null
-    : providerName === 'asbdata' || providerName === 'amigo' || providerName === 'flutterwave' || providerName === 'bardetech' || providerName === 'alrahuzdata'
+    : providerName === 'asbdata' || providerName === 'amigo' || providerName === 'flutterwave' || providerName === 'bardetech' || providerName === 'alrahuzdata' || providerName === 'bilalsadasub'
       ? providerName
       : 'amigo'
 
   if (resolvedDataProvider === 'alrahuzdata' && !isAlrahuzdataBillsEnabled()) {
     return NextResponse.json({ error: 'AlrahuzData is not available right now.', success: false }, { status: 503 })
+  }
+  if (resolvedDataProvider === 'bilalsadasub' && !isBilalsadasubBillsEnabled()) {
+    return NextResponse.json({ error: 'Bilal SadaSub is not available right now.', success: false }, { status: 503 })
   }
 
   if (selectedProvider.type === 'data') {
@@ -541,6 +559,7 @@ async function handleBillPayment(req: Request) {
   let asbdataPlan: PricedAsbdataPlan | null = null
   let bardetechPlan: PricedBardetechPlan | null = null
   let alrahuzdataPlan: PricedAlrahuzdataPlan | null = null
+  let bilalsadasubPlan: PricedBilalsadasubPlan | null = null
 
   if (
     resolvedDataProvider === 'asbdata'
@@ -627,6 +646,22 @@ async function handleBillPayment(req: Request) {
     pricingRuleId = plan.ruleId
     alrahuzdataPlan = plan
   } else if (
+    resolvedDataProvider === 'bilalsadasub'
+    && isBilalsadasubBillsEnabled()
+    && providerPlanId
+    && Number.isFinite(providerNetworkId)
+  ) {
+    const plan = await getBilalsadasubPlanForPurchase(providerNetworkId, providerPlanId)
+    if (!plan) return NextResponse.json({ error: 'This data plan is no longer available.', success: false }, { status: 400 })
+    if (Math.abs(numericAmount - plan.retailNgn) > 0.009) {
+      return NextResponse.json({ error: "This plan's price changed. Please review the new price and try again.", code: 'PRICE_CHANGED', amount: plan.retailNgn, success: false }, { status: 409 })
+    }
+    chargeAmount = plan.retailNgn
+    platformFee = plan.marginNgn
+    providerBaseAmount = plan.costNgn
+    pricingRuleId = plan.ruleId
+    bilalsadasubPlan = plan
+  } else if (
     resolvedDataProvider === 'flutterwave'
     && isFlutterwaveBillsEnabled()
     && providerPlanId
@@ -692,7 +727,8 @@ async function handleBillPayment(req: Request) {
         resolvedDataProvider === 'amigo' ? isAmigoBillsEnabled()
           : resolvedDataProvider === 'asbdata' ? isAsbdataBillsEnabled()
             : resolvedDataProvider === 'bardetech' ? isBardetechBillsEnabled()
-              : resolvedDataProvider === 'alrahuzdata' ? isAlrahuzdataBillsEnabled() : false
+          : resolvedDataProvider === 'alrahuzdata' ? isAlrahuzdataBillsEnabled()
+            : resolvedDataProvider === 'bilalsadasub' ? isBilalsadasubBillsEnabled() : false
       )
       ? resolvedDataProvider
       : 'flutterwave'
@@ -759,7 +795,7 @@ async function handleBillPayment(req: Request) {
 
   const providerStartedAt = Date.now()
   const activeProvider = expectedProvider
-  let providerResult: AsbdataPaymentResult | BardetechPaymentResult | AmigoDataPaymentResult | AlrahuzdataPaymentResult | FlutterwaveBillPaymentResult
+  let providerResult: AsbdataPaymentResult | BardetechPaymentResult | AmigoDataPaymentResult | AlrahuzdataPaymentResult | BilalsadasubPaymentResult | FlutterwaveBillPaymentResult
   try {
     providerResult = selectedProvider.type === 'airtime' && expectedProvider === 'bardetech'
       ? await createBardetechAirtimePayment({
@@ -775,6 +811,8 @@ async function handleBillPayment(req: Request) {
           amount: chargeAmount,
           reference: ref,
         })
+      : selectedProvider.type === 'airtime' && expectedProvider === 'bilalsadasub'
+        ? await createBilalsadasubAirtimePayment({ networkId: airtimeNetworkIds.get('bilalsadasub')!, mobileNumber: account, amount: chargeAmount, reference: ref })
       : resolvedDataProvider === 'asbdata' && isAsbdataBillsEnabled() && providerPlanId
       ? await createAsbdataDataPayment({
         networkId: providerNetworkId,
@@ -789,6 +827,8 @@ async function handleBillPayment(req: Request) {
           planId: providerPlanId,
           reference: ref,
         })
+        : resolvedDataProvider === 'bilalsadasub' && isBilalsadasubBillsEnabled() && providerPlanId
+          ? await createBilalsadasubDataPayment({ networkId: providerNetworkId, mobileNumber: account, planId: providerPlanId, reference: ref })
         : resolvedDataProvider === 'alrahuzdata' && isAlrahuzdataBillsEnabled() && providerPlanId
           ? await createAlrahuzdataDataPayment({ networkId: providerNetworkId, mobileNumber: account, planId: providerPlanId, reference: ref })
         : resolvedDataProvider === 'amigo' && isAmigoBillsEnabled() && providerPlanId
@@ -804,7 +844,7 @@ async function handleBillPayment(req: Request) {
     await recordProviderEvent({
       externalEventId: `bill:${ref}:request-indeterminate`,
       provider: selectedProvider.type === 'airtime'
-        ? activeProvider === 'bardetech' ? 'bardetech_airtime' : 'asbdata_airtime'
+        ? activeProvider === 'bardetech' ? 'bardetech_airtime' : activeProvider === 'bilalsadasub' ? 'bilalsadasub_airtime' : 'asbdata_airtime'
         : `${activeProvider}_bills`,
       reference: ref,
       status: 'INDETERMINATE',
@@ -833,7 +873,7 @@ async function handleBillPayment(req: Request) {
     const primaryFailureEventId = `bill:${ref}:${primaryProvider}-fallback:${primaryFailure.rawStatus || 'FAILED'}`
     await recordProviderEvent({
       externalEventId: primaryFailureEventId,
-      provider: primaryProvider === 'bardetech' ? 'bardetech_airtime' : 'asbdata_airtime',
+      provider: primaryProvider === 'bardetech' ? 'bardetech_airtime' : primaryProvider === 'bilalsadasub' ? 'bilalsadasub_airtime' : 'asbdata_airtime',
       reference: ref,
       status: primaryFailure.rawStatus || 'FAILED',
       failureReason: primaryFailure.reason,
@@ -846,16 +886,20 @@ async function handleBillPayment(req: Request) {
       if (networkId === undefined) continue
 
       console.info('[bills] provider.fallback.start', JSON.stringify({ reference: ref, type: 'airtime', provider: fallbackProvider }))
-      let fallbackResult: BardetechPaymentResult | AsbdataPaymentResult
+      let fallbackResult: BardetechPaymentResult | AsbdataPaymentResult | BilalsadasubPaymentResult
       try {
         fallbackResult = fallbackProvider === 'bardetech'
           ? await createBardetechAirtimePayment({ networkId, mobileNumber: account, amount: chargeAmount, reference: ref })
-          : await createAsbdataAirtimePayment({ networkId, mobileNumber: account, amount: chargeAmount, reference: ref })
+          : fallbackProvider === 'asbdata'
+            ? await createAsbdataAirtimePayment({ networkId, mobileNumber: account, amount: chargeAmount, reference: ref })
+            : await createBilalsadasubAirtimePayment({ networkId, mobileNumber: account, amount: chargeAmount, reference: ref })
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'Fallback provider request ended without a confirmed response.'
         fallbackResult = fallbackProvider === 'bardetech'
           ? { provider: 'bardetech', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId, indeterminate: true }
-          : { provider: 'asbdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId, indeterminate: true }
+          : fallbackProvider === 'asbdata'
+            ? { provider: 'asbdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId, indeterminate: true }
+            : { provider: 'bilalsadasub', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId, indeterminate: true }
       }
       providerResult = fallbackResult
       console.info('[bills] provider.fallback.completed', JSON.stringify({
@@ -871,7 +915,7 @@ async function handleBillPayment(req: Request) {
       const fallbackFailureEventId = `bill:${ref}:${fallbackResult.provider}:fallback:${fallbackResult.rawStatus || 'FAILED'}`
       await recordProviderEvent({
         externalEventId: fallbackFailureEventId,
-        provider: fallbackResult.provider === 'bardetech' ? 'bardetech_airtime' : 'asbdata_airtime',
+        provider: fallbackResult.provider === 'bardetech' ? 'bardetech_airtime' : fallbackResult.provider === 'bilalsadasub' ? 'bilalsadasub_airtime' : 'asbdata_airtime',
         reference: ref,
         status: fallbackResult.rawStatus || 'FAILED',
         failureReason: fallbackResult.reason,
@@ -888,6 +932,7 @@ async function handleBillPayment(req: Request) {
     : expectedProvider === 'bardetech' ? bardetechPlan
       : expectedProvider === 'asbdata' ? asbdataPlan
         : expectedProvider === 'alrahuzdata' ? alrahuzdataPlan
+      : expectedProvider === 'bilalsadasub' ? bilalsadasubPlan
           : null
   const selectedRoutedPlanType = expectedProvider === 'amigo'
     ? amigoPlan ? normalizePlanType(amigoPlan.planType) : null
@@ -930,7 +975,7 @@ async function handleBillPayment(req: Request) {
       const primaryFailureEventId = `bill:${ref}:${expectedProvider}-${routeLabel}-fallback:${selectedRoutedPlan.planId}:${primaryFailure.rawStatus || 'FAILED'}`
       await recordProviderEvent({
         externalEventId: primaryFailureEventId,
-        provider: expectedProvider === 'amigo' ? 'amigo_data' : expectedProvider === 'bardetech' ? 'bardetech_data' : expectedProvider === 'asbdata' ? 'asbdata_data' : 'alrahuzdata_data',
+        provider: expectedProvider === 'amigo' ? 'amigo_data' : expectedProvider === 'bardetech' ? 'bardetech_data' : expectedProvider === 'asbdata' ? 'asbdata_data' : expectedProvider === 'bilalsadasub' ? 'bilalsadasub_data' : 'alrahuzdata_data',
         reference: ref,
         status: primaryFailure.rawStatus || 'FAILED',
         failureReason: primaryFailure.reason,
@@ -951,7 +996,7 @@ async function handleBillPayment(req: Request) {
           planType: getEquivalentPlanType(candidate),
         }))
 
-        let alternateResult: AmigoDataPaymentResult | AsbdataPaymentResult | BardetechPaymentResult | AlrahuzdataPaymentResult
+        let alternateResult: AmigoDataPaymentResult | AsbdataPaymentResult | BardetechPaymentResult | AlrahuzdataPaymentResult | BilalsadasubPaymentResult
         try {
           alternateResult = candidate.provider === 'amigo'
             ? await createAmigoDataPayment({
@@ -974,6 +1019,13 @@ async function handleBillPayment(req: Request) {
               planId: String(alternatePlan.planId),
               reference: ref,
             })
+              : candidate.provider === 'bilalsadasub'
+                ? await createBilalsadasubDataPayment({
+                  networkId: alternatePlan.networkId,
+                  mobileNumber: account,
+                  planId: String(alternatePlan.planId),
+                  reference: ref,
+                })
               : await createAlrahuzdataDataPayment({
                 networkId: alternatePlan.networkId,
                 mobileNumber: account,
@@ -988,7 +1040,9 @@ async function handleBillPayment(req: Request) {
             ? { provider: 'bardetech', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
             : candidate.provider === 'asbdata'
               ? { provider: 'asbdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
-              : { provider: 'alrahuzdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
+              : candidate.provider === 'bilalsadasub'
+                ? { provider: 'bilalsadasub', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
+                : { provider: 'alrahuzdata', reference: ref, status: 'failed', rawStatus: 'INDETERMINATE', reason, networkId: alternatePlan.networkId, planId: alternatePlan.planId, indeterminate: true }
         }
 
         providerResult = alternateResult
@@ -996,10 +1050,12 @@ async function handleBillPayment(req: Request) {
         asbdataPlan = null
         bardetechPlan = null
         alrahuzdataPlan = null
+        bilalsadasubPlan = null
         if (candidate.provider === 'amigo') amigoPlan = candidate.plan
         else if (candidate.provider === 'asbdata') asbdataPlan = candidate.plan
         else if (candidate.provider === 'bardetech') bardetechPlan = candidate.plan
-        else alrahuzdataPlan = candidate.plan
+        else if (candidate.provider === 'alrahuzdata') alrahuzdataPlan = candidate.plan
+        else bilalsadasubPlan = candidate.plan
         providerBaseAmount = alternatePlan.costNgn
         platformFee = chargeAmount - alternatePlan.costNgn
         pricingRuleId = alternatePlan.ruleId
@@ -1017,7 +1073,7 @@ async function handleBillPayment(req: Request) {
         const alternateFailureEventId = `bill:${ref}:${candidate.provider}-${routeLabel}-alternate:${alternatePlan.planId}:${alternateResult.rawStatus || 'FAILED'}`
         await recordProviderEvent({
           externalEventId: alternateFailureEventId,
-          provider: candidate.provider === 'amigo' ? 'amigo_data' : candidate.provider === 'bardetech' ? 'bardetech_data' : candidate.provider === 'asbdata' ? 'asbdata_data' : 'alrahuzdata_data',
+          provider: candidate.provider === 'amigo' ? 'amigo_data' : candidate.provider === 'bardetech' ? 'bardetech_data' : candidate.provider === 'asbdata' ? 'asbdata_data' : candidate.provider === 'bilalsadasub' ? 'bilalsadasub_data' : 'alrahuzdata_data',
           reference: ref,
           status: alternateResult.rawStatus || 'FAILED',
           failureReason: alternateResult.reason,
@@ -1041,6 +1097,8 @@ async function handleBillPayment(req: Request) {
 
   const providerEventName = providerResult.provider === 'asbdata'
     ? (selectedProvider.type === 'airtime' ? 'asbdata_airtime' : 'asbdata_data')
+    : providerResult.provider === 'bilalsadasub'
+      ? (selectedProvider.type === 'airtime' ? 'bilalsadasub_airtime' : 'bilalsadasub_data')
     : providerResult.provider === 'bardetech'
       ? (selectedProvider.type === 'airtime' ? 'bardetech_airtime' : 'bardetech_data')
       : providerResult.provider === 'alrahuzdata'
@@ -1062,9 +1120,9 @@ async function handleBillPayment(req: Request) {
     const pendingTransaction = await updatePendingTransactionMetadata(user.id, transactionId, {
       ...reservationTransaction.metadata,
       providerName: providerResult.provider,
-      providerReference: providerResult.providerReference || (providerResult.provider === 'flutterwave' || providerResult.provider === 'alrahuzdata' ? ref : undefined),
+      providerReference: providerResult.providerReference || (providerResult.provider === 'flutterwave' || providerResult.provider === 'alrahuzdata' || providerResult.provider === 'bilalsadasub' ? ref : undefined),
       providerStatus: providerResult.rawStatus || 'INDETERMINATE',
-      ...((providerResult.provider === 'amigo' || providerResult.provider === 'asbdata' || providerResult.provider === 'bardetech' || providerResult.provider === 'alrahuzdata')
+      ...((providerResult.provider === 'amigo' || providerResult.provider === 'asbdata' || providerResult.provider === 'bardetech' || providerResult.provider === 'alrahuzdata' || providerResult.provider === 'bilalsadasub')
         && selectedProvider.type === 'data' && providerResult.planId !== undefined
         ? {
             providerPlanId: String(providerResult.planId),
@@ -1087,6 +1145,9 @@ async function handleBillPayment(req: Request) {
     }
     if (providerResult.provider === 'alrahuzdata' && providerResult.providerReference) {
       void syncAlrahuzdataBill(ref).catch(error => console.warn('[bills] ALRAHUZDATA follow-up status lookup failed:', error instanceof Error ? error.message : 'unknown error'))
+    }
+    if (providerResult.provider === 'bilalsadasub' && providerResult.providerReference) {
+      void syncBilalsadasubBill(ref).catch(error => console.warn('[bills] Bilal SadaSub follow-up status lookup failed:', error instanceof Error ? error.message : 'unknown error'))
     }
     return NextResponse.json({
       data: { transaction: pendingTransaction, wallet: reservation.wallet },
@@ -1131,10 +1192,10 @@ async function handleBillPayment(req: Request) {
   // Plan-based data: platformFee is the margin from pricing rules. Flutterwave / airtime quote
   // retail, so there is nothing to split out unless we priced a plan above.
   const isPlanBasedProvider = providerResult.provider === 'amigo' || (
-    (providerResult.provider === 'asbdata' || providerResult.provider === 'bardetech' || providerResult.provider === 'alrahuzdata' || providerResult.provider === 'flutterwave')
+    (providerResult.provider === 'asbdata' || providerResult.provider === 'bardetech' || providerResult.provider === 'alrahuzdata' || providerResult.provider === 'bilalsadasub' || providerResult.provider === 'flutterwave')
     && selectedProvider.type === 'data'
   )
-  const completedPlanId = (providerResult.provider === 'amigo' || providerResult.provider === 'asbdata' || providerResult.provider === 'bardetech' || providerResult.provider === 'alrahuzdata') && providerResult.planId !== undefined
+  const completedPlanId = (providerResult.provider === 'amigo' || providerResult.provider === 'asbdata' || providerResult.provider === 'bardetech' || providerResult.provider === 'alrahuzdata' || providerResult.provider === 'bilalsadasub') && providerResult.planId !== undefined
     ? String(providerResult.planId)
     : providerResult.provider === 'flutterwave' && providerResult.itemCode
       ? providerResult.itemCode

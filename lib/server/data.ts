@@ -9260,7 +9260,7 @@ export async function deleteSessionByToken(token: string) {
 }
 
 export type DisabledDataPlanRecord = {
-  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'
+  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'
   networkId: number
   planId: string
   reason?: string

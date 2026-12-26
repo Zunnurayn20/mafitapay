@@ -32,7 +32,7 @@ export type AdminPricingRule = {
 }
 
 export type PricingPreviewRow = {
-  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'
+  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'
   name: string
   variationCode: string
   costNgn: number
@@ -42,7 +42,7 @@ export type PricingPreviewRow = {
 }
 
 export type PricingPlanOption = {
-  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'
+  vendor: 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'
   network: string
   planType: string
   variationCode: string
@@ -60,6 +60,7 @@ const VENDOR_LABELS: Record<string, string> = {
   asbdata: 'ASBDATA',
   bardetech: 'Bardetech',
   alrahuzdata: 'AlrahuzData',
+  bilalsadasub: 'Bilal SadaSub',
   flutterwave: 'Flutterwave',
 }
 
@@ -119,7 +120,7 @@ export function PricingClient({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [simpleVendor, setSimpleVendor] = useState<'' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave'>('')
+  const [simpleVendor, setSimpleVendor] = useState<'' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave'>('')
   const [simplePlanKey, setSimplePlanKey] = useState('')
   const [manualRetailValue, setManualRetailValue] = useState('')
   const [simpleProfitType, setSimpleProfitType] = useState<'fixed' | 'percentage'>(
@@ -187,7 +188,7 @@ export function PricingClient({
     : sampleCostKobo + cappedProfitKobo
   const sampleFinalProfitKobo = sampleRetailKobo - sampleCostKobo
 
-  function selectSimpleVendor(value: '' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave') {
+  function selectSimpleVendor(value: '' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave') {
     const vendorRule = value
       ? rules.find(rule => rule.scope === 'GLOBAL' && rule.vendor === value) ?? null
       : defaultRule
@@ -488,13 +489,14 @@ export function PricingClient({
               Provider
               <AdminSelect
                 value={simpleVendor}
-                onChange={event => selectSimpleVendor(event.target.value as '' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'flutterwave')}
+                onChange={event => selectSimpleVendor(event.target.value as '' | 'amigo' | 'asbdata' | 'bardetech' | 'alrahuzdata' | 'bilalsadasub' | 'flutterwave')}
               >
                 <option value="">All providers</option>
                 <option value="amigo">Amigo only</option>
                 <option value="asbdata">ASBDATA only</option>
                 <option value="bardetech">Bardetech only</option>
                 <option value="alrahuzdata">AlrahuzData only</option>
+                <option value="bilalsadasub">Bilal SadaSub only</option>
                 <option value="flutterwave">Flutterwave only</option>
               </AdminSelect>
             </label>
@@ -658,6 +660,7 @@ export function PricingClient({
             <option value="asbdata">ASBDATA</option>
             <option value="bardetech">Bardetech</option>
             <option value="alrahuzdata">AlrahuzData</option>
+            <option value="bilalsadasub">Bilal SadaSub</option>
             <option value="flutterwave">Flutterwave</option>
           </AdminSelect>
           <AdminSelect

@@ -103,7 +103,7 @@ export default async function AdminTransactionDetailPage({
   const availableBalanceSnapshots = ledgerSnapshots.filter(snapshot => snapshot.entry.asset === 'NGN' && snapshot.entry.account === 'available')
   const availableBalanceBefore = availableBalanceSnapshots[0]?.balanceBefore ?? null
   const availableBalanceAfter = availableBalanceSnapshots.at(-1)?.balanceAfter ?? null
-  const billProviderName = transaction.metadata?.providerName === 'asbdata' || transaction.metadata?.providerName === 'bardetech' || transaction.metadata?.providerName === 'alrahuzdata'
+  const billProviderName = transaction.metadata?.providerName === 'asbdata' || transaction.metadata?.providerName === 'bardetech' || transaction.metadata?.providerName === 'alrahuzdata' || transaction.metadata?.providerName === 'bilalsadasub'
     ? transaction.metadata.providerName
     : null
   const isPendingProviderBill = transaction.status === 'pending'

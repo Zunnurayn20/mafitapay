@@ -4,6 +4,7 @@ import { getAnyTransactionById, listRecentTransactions } from '@/lib/server/data
 import { syncBardetechBill } from '@/lib/server/bardetech-bill-sync'
 import { syncAsbdataBill } from '@/lib/server/asbdata-bill-sync'
 import { syncAlrahuzdataBill } from '@/lib/server/alrahuzdata-bill-sync'
+import { syncBilalsadasubBill } from '@/lib/server/bilalsadasub-bill-sync'
 
 export async function GET(req: Request) {
   const user = await requireAdminUser()
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unsupported transaction action.', success: false }, { status: 400 })
   }
   const transactionId = typeof body.transactionId === 'string' ? body.transactionId.trim() : ''
-  const providerName = body.providerName === 'asbdata' ? 'asbdata' : body.providerName === 'bardetech' ? 'bardetech' : body.providerName === 'alrahuzdata' ? 'alrahuzdata' : null
+  const providerName = body.providerName === 'asbdata' ? 'asbdata' : body.providerName === 'bardetech' ? 'bardetech' : body.providerName === 'alrahuzdata' ? 'alrahuzdata' : body.providerName === 'bilalsadasub' ? 'bilalsadasub' : null
   if (!transactionId || transactionId.length > 160 || !providerName) {
     return NextResponse.json({ error: 'A valid transaction ID and provider are required.', success: false }, { status: 400 })
   }
@@ -44,7 +45,9 @@ export async function POST(req: Request) {
       ? await syncAsbdataBill(record.transaction.reference, admin.id, { force: true })
       : providerName === 'bardetech'
         ? await syncBardetechBill(record.transaction.reference, admin.id, { force: true })
-        : await syncAlrahuzdataBill(record.transaction.reference, admin.id, { force: true })
+      : providerName === 'alrahuzdata'
+        ? await syncAlrahuzdataBill(record.transaction.reference, admin.id, { force: true })
+        : await syncBilalsadasubBill(record.transaction.reference, admin.id, { force: true })
     return NextResponse.json({ data, success: true })
   } catch (error) {
     return NextResponse.json({

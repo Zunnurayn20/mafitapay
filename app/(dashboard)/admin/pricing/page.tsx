@@ -6,6 +6,7 @@ import { getPricedAmigoPlans } from '@/lib/server/amigo-bills'
 import { getPricedAsbdataPlans, listAsbdataPlanTypes } from '@/lib/server/asbdata-bills'
 import { getPricedBardetechPlans, listBardetechPlanTypes } from '@/lib/server/bardetech-bills'
 import { getPricedAlrahuzdataPlans, listAlrahuzdataPlanTypes } from '@/lib/server/alrahuzdata-bills'
+import { getPricedBilalsadasubPlans, listBilalsadasubPlanTypes } from '@/lib/server/bilalsadasub-bills'
 import { getNetworkProviders } from '@/lib/server/data'
 import { isFlutterwaveBillsEnabled, listFlutterwaveDataBundleNetworkProviders } from '@/lib/server/flutterwave-bills'
 import { PricingClient, type PricingPlanOption } from './PricingClient'
@@ -13,7 +14,7 @@ import { PricingClient, type PricingPlanOption } from './PricingClient'
 export default async function AdminPricingPage() {
   await requireAdminPageUser()
 
-  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, baseNetworkProviders] = await Promise.all([
+  const [rules, amigoPlans, asbdataPlans, asbdataPlanTypes, bardetechPlans, bardetechPlanTypes, alrahuzdataPlans, alrahuzdataPlanTypes, bilalsadasubPlans, bilalsadasubPlanTypes, baseNetworkProviders] = await Promise.all([
     loadPricingRulesForAdmin(),
     getPricedAmigoPlans().catch(() => []),
     getPricedAsbdataPlans().catch(() => []),
@@ -22,6 +23,8 @@ export default async function AdminPricingPage() {
     listBardetechPlanTypes(),
     getPricedAlrahuzdataPlans().catch(() => []),
     listAlrahuzdataPlanTypes(),
+    getPricedBilalsadasubPlans().catch(() => []),
+    listBilalsadasubPlanTypes(),
     getNetworkProviders(),
   ])
 
@@ -81,6 +84,10 @@ export default async function AdminPricingPage() {
       variationCode: String(plan.planId), costNgn: plan.costNgn, marginNgn: plan.marginNgn,
       retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
     })),
+    ...bilalsadasubPlans.slice(0, 4).map(plan => ({
+      vendor: 'bilalsadasub' as const, name: `${plan.network} ${plan.size}`, variationCode: String(plan.planId),
+      costNgn: plan.costNgn, marginNgn: plan.marginNgn, retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
+    })),
   ]
 
   const plans: PricingPlanOption[] = [
@@ -119,6 +126,11 @@ export default async function AdminPricingPage() {
       variationCode: String(plan.planId), label: `${plan.size}${plan.validity ? ` · ${plan.validity}` : ''}`,
       costNgn: plan.costNgn, retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
     })),
+    ...bilalsadasubPlans.map(plan => ({
+      vendor: 'bilalsadasub' as const, network: plan.network, planType: plan.planTypeNormalized,
+      variationCode: String(plan.planId), label: `${plan.size}${plan.validity ? ` · ${plan.validity}` : ''}`,
+      costNgn: plan.costNgn, retailNgn: plan.retailNgn, manualRetailNgn: plan.manualRetailNgn,
+    })),
     ...flutterwavePlans,
   ]
 
@@ -132,6 +144,7 @@ export default async function AdminPricingPage() {
     ...asbdataPlanTypes,
     ...bardetechPlanTypes,
     ...alrahuzdataPlanTypes,
+    ...bilalsadasubPlanTypes,
     ...amigoPlans.map(plan => plan.planType),
   ])).sort()
 
