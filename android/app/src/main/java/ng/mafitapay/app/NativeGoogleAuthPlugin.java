@@ -19,7 +19,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 @CapacitorPlugin(name = "NativeGoogleAuth")
@@ -39,14 +39,11 @@ public class NativeGoogleAuthPlugin extends Plugin {
             return;
         }
 
-        GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
-            .setServerClientId(clientId)
+        GetSignInWithGoogleOption googleSignInOption = new GetSignInWithGoogleOption.Builder(clientId)
             .setNonce(nonce)
-            .setFilterByAuthorizedAccounts(false)
-            .setAutoSelectEnabled(false)
             .build();
         GetCredentialRequest request = new GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
+            .addCredentialOption(googleSignInOption)
             .build();
         CredentialManager credentialManager = CredentialManager.create(getContext());
 
@@ -86,7 +83,7 @@ public class NativeGoogleAuthPlugin extends Plugin {
                         return;
                     }
                     if (exception instanceof NoCredentialException) {
-                        call.reject("No Google account is available on this device. Add an account and try again.");
+                        call.reject("Google could not find an account eligible to sign in to MafitaPay. Try again or use email sign-in.");
                         return;
                     }
                     Log.e(TAG, "Credential Manager sign-in failed (" + type + ")", exception);
