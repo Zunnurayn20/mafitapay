@@ -1,11 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Fingerprint, Lock, Mail } from 'lucide-react'
+import { Fingerprint, Mail } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { AuthSplitShell } from '@/components/auth/AuthSplitShell'
 import { AuthBrandHeader } from '@/components/auth/AuthBrand'
-import { SegmentedControl } from '@/components/auth/SegmentedControl'
 import { PasswordInput } from '@/components/auth/PasswordInput'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -26,7 +25,6 @@ export default function LoginPage() {
   const passwordRef = useRef<HTMLInputElement>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [mode, setMode] = useState<'code' | 'password'>(privyEnabled ? 'password' : 'password')
   const [emailCodeSent, setEmailCodeSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [emailTouched, setEmailTouched] = useState(false)
@@ -98,7 +96,7 @@ export default function LoginPage() {
     } finally { setLoading(false) }
   }
 
-  const compactHeader = !showCheckEmail && (mode === 'password' || !emailCodeSent) ? <AuthBrandHeader /> : null
+  const compactHeader = !showCheckEmail && !emailCodeSent ? <AuthBrandHeader /> : null
   return <AuthSplitShell compactHeader={compactHeader} centered={Boolean(deviceHint)}>
     {showCheckEmail ? <CheckEmailPanel email={normalizedEmail} onBack={() => setShowCheckEmail(false)} /> : <div className={`flex flex-col gap-4 ${deviceHint ? 'mt-0' : 'mt-4 sm:mt-8'}`}>
       {!deviceHint ? <header className="text-center">
@@ -117,26 +115,21 @@ export default function LoginPage() {
       </section> : null}
       {!deviceHint && deviceLoginError ? <p role="alert" className="text-center text-sm text-[var(--danger-text)]">{deviceLoginError}</p> : null}
 
-      {!deviceHint && privyEnabled ? <SegmentedControl value={mode} onChange={value => { setMode(value as 'code' | 'password'); setError(''); setEmailCodeSent(false) }} options={[
-        { value: 'password', label: 'Password', icon: <Lock size={17} /> },
-        { value: 'code', label: 'Email code', icon: <Mail size={17} /> },
-      ]} /> : null}
-
-      {!deviceHint ? mode === 'password' ? <form onSubmit={handleLogin} noValidate className="flex flex-col gap-3.5">
+      {!deviceHint && !emailCodeSent ? <form onSubmit={handleLogin} noValidate className="flex flex-col gap-3.5">
         <Input ref={emailRef} variant="auth" label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" leadingIcon={<Mail size={20} />} value={email} onChange={event => { setEmail(event.target.value); setError('') }} onBlur={() => setEmailTouched(true)} error={emailError || undefined} />
         <PasswordInput ref={passwordRef} label="Password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={event => { setPassword(event.target.value); setError('') }} onBlur={() => setPasswordTouched(true)} error={passwordError || undefined} />
         <div className="-mt-2 flex justify-end"><button type="button" onClick={() => router.push('/forgot-password')} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[var(--gold2)]">Forgot password?</button></div>
         {error ? <div role="alert" className="text-[13.5px] text-[var(--danger-text)]">{error}</div> : null}
         {canResendVerification ? <button type="button" className="inline-flex min-h-11 items-center justify-center text-[14px] font-semibold text-[var(--gold2)]" onClick={() => setShowCheckEmail(true)}>Resend verification email</button> : null}
         <Button type="submit" variant="gold" size="xl" loading={loading} className="w-full">Sign in <span aria-hidden="true">→</span></Button>
-      </form> : <div className="flex flex-col gap-5">
-        {!emailCodeSent ? <Input variant="auth" label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" leadingIcon={<Mail size={20} />} value={email} onChange={event => setEmail(event.target.value)} onBlur={() => setEmailTouched(true)} error={emailError || undefined} /> : null}
-        <PrivyAuthAction intent="login" email={normalizedEmail} onCodeSentChange={setEmailCodeSent} />
-      </div> : null}
+      </form> : null}
 
-      {!deviceHint && privyEnabled ? <div className="mt-5"><PrivyGoogleAction intent="login" /></div> : null}
+      {!deviceHint && privyEnabled ? <>
+        {!emailCodeSent ? <div className="mt-5"><PrivyGoogleAction intent="login" /></div> : null}
+        <div className={emailCodeSent ? '' : 'mt-3'}><PrivyAuthAction intent="login" email={normalizedEmail} onCodeSentChange={setEmailCodeSent} /></div>
+      </> : null}
 
-      {!deviceHint ? <div className="mt-auto pt-2 text-center text-[15px] text-[var(--text2)]">New to MafitaPay? <button type="button" className="inline-flex min-h-11 items-center font-semibold text-[var(--gold2)]" onClick={() => router.push('/register')}>Create account</button></div> : null}
+      {!deviceHint && !emailCodeSent ? <div className="mt-auto pt-2 text-center text-[15px] text-[var(--text2)]">New to MafitaPay? <button type="button" className="inline-flex min-h-11 items-center font-semibold text-[var(--gold2)]" onClick={() => router.push('/register')}>Create account</button></div> : null}
     </div>}
   </AuthSplitShell>
 }
