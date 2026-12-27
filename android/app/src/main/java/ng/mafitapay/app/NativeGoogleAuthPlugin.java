@@ -1,5 +1,7 @@
 package ng.mafitapay.app;
 
+import android.util.Log;
+
 import androidx.annotation.NonNull;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -8,6 +10,8 @@ import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
@@ -20,6 +24,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 @CapacitorPlugin(name = "NativeGoogleAuth")
 public class NativeGoogleAuthPlugin extends Plugin {
+    private static final String TAG = "NativeGoogleAuth";
+
     @PluginMethod
     public void signIn(PluginCall call) {
         String clientId = call.getString("clientId", "").trim();
@@ -74,7 +80,17 @@ public class NativeGoogleAuthPlugin extends Plugin {
 
                 @Override
                 public void onError(@NonNull GetCredentialException exception) {
-                    call.reject("Google sign-in was cancelled or could not be completed. Please try again.");
+                    String type = exception.getType();
+                    if (exception instanceof GetCredentialCancellationException) {
+                        call.reject("Google sign-in was cancelled. Please try again.");
+                        return;
+                    }
+                    if (exception instanceof NoCredentialException) {
+                        call.reject("No Google account is available on this device. Add an account and try again.");
+                        return;
+                    }
+                    Log.e(TAG, "Credential Manager sign-in failed (" + type + ")", exception);
+                    call.reject("Google sign-in could not be completed. Please check the Android Google sign-in setup and try again.", type, exception);
                 }
             }
         );
