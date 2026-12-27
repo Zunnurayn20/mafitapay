@@ -351,6 +351,7 @@ public class MainActivity extends BridgeActivity {
         logNativeStartupStage("activity-onCreate-start");
         SplashScreen.installSplashScreen(this);
         registerPlugin(BiometricAuthPlugin.class);
+        registerPlugin(NativeGoogleAuthPlugin.class);
         registerPlugin(EmailAppPlugin.class);
         registerPlugin(SystemBarsPlugin.class);
         registerPlugin(NativeLaunchSplashPlugin.class);

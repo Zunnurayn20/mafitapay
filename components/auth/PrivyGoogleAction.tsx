@@ -7,6 +7,7 @@ import { useAppStore, type SessionData } from '@/store'
 import { Button } from '@/components/ui/Button'
 import { phoneFromChipInput } from '@/lib/auth/validation'
 import { DEVICE_LOGIN_ENROLL_EVENT } from '@/lib/client/device-login'
+import { isNativeGoogleAuthAvailable, signInWithNativeGoogle } from '@/lib/client/native-google-auth'
 
 type GoogleActionProps = {
   intent: 'login' | 'register'
@@ -84,6 +85,29 @@ export function PrivyGoogleAction({ intent, profile }: GoogleActionProps) {
 
     setBusy(true)
     try {
+      if (isNativeGoogleAuthAvailable()) {
+        const challengeResponse = await fetch('/api/auth/google/native', { credentials: 'include', cache: 'no-store' })
+        const challenge = await challengeResponse.json().catch(() => null)
+        if (!challengeResponse.ok || typeof challenge?.data?.clientId !== 'string' || typeof challenge?.data?.nonce !== 'string') {
+          throw new Error(typeof challenge?.error === 'string' ? challenge.error : 'Google sign-in is not configured yet.')
+        }
+        const nativeResult = await signInWithNativeGoogle({ clientId: challenge.data.clientId, nonce: challenge.data.nonce })
+        const response = await fetch('/api/auth/google/native', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ intent, idToken: nativeResult.idToken, nonce: challenge.data.nonce, profile }),
+        })
+        const payload = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(typeof payload?.error === 'string' ? payload.error : 'Unable to sign in with Google.')
+        if (!payload?.data?.user) throw new Error('MafitaPay could not load your account. Please try again.')
+        acceptAuthenticatedUser(payload.data.user as SessionData['user'])
+        if (intent === 'login') window.dispatchEvent(new Event(DEVICE_LOGIN_ENROLL_EVENT))
+        router.replace('/dashboard')
+        void refreshSession()
+        return
+      }
+
       if (authenticated) await logout()
       await initOAuth({ provider: 'google', disableSignup: intent === 'login' })
     } catch (caught) {
