@@ -322,9 +322,10 @@ function mapPurchase(response: ApiResult, reference: string, networkId: number, 
     networkId, planId, indeterminate: true }
 }
 
-function digitsOnly(phone: string) {
-  let digits = phone.replace(/\D/g, '')
-  if (digits.startsWith('0') && digits.length === 11) digits = `234${digits.slice(1)}`
+function localNigerianPhone(phone: string) {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.startsWith('234') && digits.length === 13) return `0${digits.slice(3)}`
+  if (digits.length === 10) return `0${digits}`
   return digits
 }
 
@@ -345,7 +346,7 @@ export async function createBilalsadasubDataPayment(input: { networkId: number; 
   const planId = Number(input.planId)
   if (!NETWORKS[input.networkId] || !Number.isInteger(planId)) return { provider: 'bilalsadasub', reference: input.reference, status: 'failed', rawStatus: 'INVALID_PLAN', reason: 'Invalid Bilal SadaSub plan.', networkId: input.networkId }
   try {
-    const response = await request('POST', '/api/data', { network: input.networkId, phone: digitsOnly(input.mobileNumber), data_plan: planId, 'request-id': input.reference, bypass: false })
+    const response = await request('POST', '/api/data', { network: input.networkId, phone: localNigerianPhone(input.mobileNumber), data_plan: planId, 'request-id': input.reference, bypass: false })
     return mapPurchase(response, input.reference, input.networkId, planId)
   } catch (error) { return failure(input.reference, error, { networkId: input.networkId, planId }) }
 }
@@ -353,7 +354,7 @@ export async function createBilalsadasubDataPayment(input: { networkId: number; 
 export async function createBilalsadasubAirtimePayment(input: { networkId: number; mobileNumber: string; amount: number; reference: string }): Promise<BilalsadasubPaymentResult> {
   if (!NETWORKS[input.networkId] || !Number.isFinite(input.amount) || input.amount <= 0) return { provider: 'bilalsadasub', reference: input.reference, status: 'failed', rawStatus: 'INVALID_REQUEST', reason: 'Invalid Bilal SadaSub airtime request.', networkId: input.networkId }
   try {
-    const response = await request('POST', '/api/topup', { network: input.networkId, phone: digitsOnly(input.mobileNumber), plan_type: 'VTU', amount: Math.round(input.amount), 'request-id': input.reference, bypass: false })
+    const response = await request('POST', '/api/topup', { network: input.networkId, phone: localNigerianPhone(input.mobileNumber), plan_type: 'VTU', amount: Math.round(input.amount), 'request-id': input.reference, bypass: false })
     return mapPurchase(response, input.reference, input.networkId)
   } catch (error) { return failure(input.reference, error, { networkId: input.networkId }) }
 }
