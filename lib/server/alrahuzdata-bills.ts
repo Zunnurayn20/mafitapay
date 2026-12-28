@@ -842,15 +842,27 @@ export async function createAlrahuzdataDataPayment(input: {
   logAlrahuzdataBills('purchase.request', { kind: 'data', networkId: input.networkId, planId, reference: input.reference })
 
   try {
-    const { status, json, text } = await alrahuzdataRequest('POST', '/api/data/', {
+    const requestBody = {
       network: input.networkId,
       mobile_number: digitsOnly(input.mobileNumber),
       plan: planId,
-      Ported_number: false,
       customer_ref: input.reference,
-    })
+    }
+    let response = await alrahuzdataRequest('POST', '/api/data/', { ...requestBody, Ported_number: false })
+    let result = mapPurchaseResult(response.status, response.json, response.text, input.reference, { networkId: input.networkId, planId })
 
-    const result = mapPurchaseResult(status, json, text, input.reference, { networkId: input.networkId, planId })
+    // A ported line can be identified by its original prefix even though it now belongs
+    // to the requested network. ALRAHUZDATA requires Ported_number=true for that case.
+    // Retry only after their explicit 4xx network mismatch, never after a timeout or
+    // ambiguous response that could have completed the purchase.
+    const explicitNetworkMismatch = response.status >= 400 && response.status < 500
+      && /not\s+(?:an?\s+)?(?:mtn|airtel|glo|9mobile)\s+(?:user|number)|(?:number|phone).{0,40}(?:wrong\s+network|not\s+on\s+the\s+selected\s+network)/i.test(response.text)
+    if (result.status === 'failed' && explicitNetworkMismatch) {
+      logAlrahuzdataBills('purchase.retry_ported_number', { networkId: input.networkId, planId, reference: input.reference })
+      response = await alrahuzdataRequest('POST', '/api/data/', { ...requestBody, Ported_number: true })
+      result = mapPurchaseResult(response.status, response.json, response.text, input.reference, { networkId: input.networkId, planId })
+    }
+
     logAlrahuzdataBills('purchase.response', { kind: 'data', status: result.status, rawStatus: result.rawStatus })
     return result
   } catch (error) {
