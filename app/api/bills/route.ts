@@ -721,7 +721,7 @@ async function handleBillPayment(req: Request) {
     itemCode,
   }
 
-  const expectedProvider = selectedProvider.type === 'airtime'
+  let expectedProvider = selectedProvider.type === 'airtime'
     ? airtimeProviders[0]!
     : resolvedDataProvider && (
         resolvedDataProvider === 'amigo' ? isAmigoBillsEnabled()
@@ -732,6 +732,49 @@ async function handleBillPayment(req: Request) {
       )
       ? resolvedDataProvider
       : 'flutterwave'
+  let preferredBilalsadasubRoute: PricedBilalsadasubPlan | null = null
+  if (
+    selectedProvider.type === 'data'
+    && resolvedDataProvider
+    && resolvedDataProvider !== 'bilalsadasub'
+    && isBilalsadasubBillsEnabled()
+    && normalizeEquivalentNetwork(provider) === 'mtn'
+    && Math.abs(chargeAmount - 450) < 0.01
+  ) {
+    const requestedPlan = resolvedDataProvider === 'amigo' ? amigoPlan
+      : resolvedDataProvider === 'asbdata' ? asbdataPlan
+        : resolvedDataProvider === 'bardetech' ? bardetechPlan
+          : resolvedDataProvider === 'alrahuzdata' ? alrahuzdataPlan
+            : null
+    const requestedPlanSize = requestedPlan && 'label' in requestedPlan ? requestedPlan.label : requestedPlan?.size
+    if (
+      requestedPlan
+      && requestedPlanSize
+      && normalizeSmePlanSize(requestedPlanSize) === '1000mb'
+      && normalizeSmePlanValidity(requestedPlan.validity) === 'days:7'
+      && ['SME', 'SME2'].includes('planTypeNormalized' in requestedPlan ? requestedPlan.planTypeNormalized : normalizePlanType(requestedPlan.planType))
+    ) {
+      preferredBilalsadasubRoute = (await getPricedBilalsadasubPlans().catch(() => []))
+        .find(plan => normalizeEquivalentNetwork(plan.network) === 'mtn'
+          && normalizeSmePlanSize(plan.size) === '1000mb'
+          && normalizeSmePlanValidity(plan.validity) === 'days:7'
+          && ['SME', 'SME2'].includes(plan.planTypeNormalized)
+          && Math.abs(plan.retailNgn - 450) < 0.01) ?? null
+      if (preferredBilalsadasubRoute) {
+        expectedProvider = 'bilalsadasub'
+        bilalsadasubPlan = preferredBilalsadasubRoute
+        providerBaseAmount = preferredBilalsadasubRoute.costNgn
+        platformFee = preferredBilalsadasubRoute.marginNgn
+        pricingRuleId = preferredBilalsadasubRoute.ruleId
+        console.info('[bills] provider.preferred_route', JSON.stringify({
+          reference: ref,
+          bundle: 'MTN 1GB 7DAYS',
+          provider: 'bilalsadasub',
+          planId: preferredBilalsadasubRoute.planId,
+        }))
+      }
+    }
+  }
   const reservationTransaction: Transaction = {
     id: transactionId,
     type: selectedProvider.type as Transaction['type'],
@@ -755,9 +798,9 @@ async function handleBillPayment(req: Request) {
       // synchronous request times out after the provider accepted it.
       providerReference: expectedProvider === 'flutterwave' ? ref : undefined,
       platformFee,
-      providerPlanId: selectedProvider.type === 'data' && resolvedDataProvider ? providerPlanId : undefined,
+      providerPlanId: selectedProvider.type === 'data' && expectedProvider === 'bilalsadasub' && preferredBilalsadasubRoute ? String(preferredBilalsadasubRoute.planId) : selectedProvider.type === 'data' && resolvedDataProvider ? providerPlanId : undefined,
       requestedProviderPlanId: selectedProvider.type === 'data' && resolvedDataProvider ? providerPlanId : undefined,
-      providerNetworkId: selectedProvider.type === 'data' && resolvedDataProvider && Number.isFinite(providerNetworkId) ? providerNetworkId : undefined,
+      providerNetworkId: selectedProvider.type === 'data' && expectedProvider === 'bilalsadasub' && preferredBilalsadasubRoute ? preferredBilalsadasubRoute.networkId : selectedProvider.type === 'data' && resolvedDataProvider && Number.isFinite(providerNetworkId) ? providerNetworkId : undefined,
       providerBaseAmount: selectedProvider.type === 'data' && resolvedDataProvider ? providerBaseAmount : undefined,
       purchaseEconomics: selectedProvider.type === 'data' && resolvedDataProvider ? {
         version: 1,
@@ -797,7 +840,9 @@ async function handleBillPayment(req: Request) {
   const activeProvider = expectedProvider
   let providerResult: AsbdataPaymentResult | BardetechPaymentResult | AmigoDataPaymentResult | AlrahuzdataPaymentResult | BilalsadasubPaymentResult | FlutterwaveBillPaymentResult
   try {
-    providerResult = selectedProvider.type === 'airtime' && expectedProvider === 'bardetech'
+    providerResult = preferredBilalsadasubRoute
+      ? await createBilalsadasubDataPayment({ networkId: preferredBilalsadasubRoute.networkId, mobileNumber: account, planId: String(preferredBilalsadasubRoute.planId), reference: ref })
+      : selectedProvider.type === 'airtime' && expectedProvider === 'bardetech'
       ? await createBardetechAirtimePayment({
         networkId: airtimeNetworkIds.get('bardetech')!,
         mobileNumber: account,
