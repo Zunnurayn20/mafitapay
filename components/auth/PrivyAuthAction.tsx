@@ -3,6 +3,7 @@
 import { getIdentityToken, useLoginWithEmail, usePrivy } from '@privy-io/react-auth'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Mail } from 'lucide-react'
 import { useAppStore, type SessionData } from '@/store'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -107,7 +108,7 @@ export function PrivyAuthAction({ intent, email = '', onCodeSentChange, profile 
   function changeEmail() { setError(''); setCode(''); setCodeSent(false); setCodeEmail(''); onCodeSentChange(false) }
 
   return <div className="flex flex-col gap-3">
-    {!codeSent ? <Button type="button" variant="outline" size="xl" className="w-full" loading={loading} onClick={startSignIn}>{intent === 'register' ? 'Create account with email code' : 'Continue with email code'}</Button> : signInPhase !== 'idle' ? <section role="status" aria-live="polite" aria-busy="true" className="flex min-h-36 items-center gap-4 rounded-2xl border border-[var(--gold)]/30 bg-[var(--coal)] p-5">
+    {!codeSent ? <Button type="button" variant="outline" size="xl" className="w-full" loading={loading} onClick={startSignIn}><Mail size={19} aria-hidden="true" />{intent === 'register' ? 'Create account with email code' : 'Continue with email code'}</Button> : signInPhase !== 'idle' ? <section role="status" aria-live="polite" aria-busy="true" className="flex min-h-36 items-center gap-4 rounded-2xl border border-[var(--gold)]/30 bg-[var(--coal)] p-5">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[var(--gold)]/30 bg-[var(--gold-tint)]">
         <span className="spinner !h-5 !w-5 !border-2" aria-hidden="true" />
       </span>
