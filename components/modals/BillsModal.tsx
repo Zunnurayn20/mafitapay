@@ -930,30 +930,6 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
                 const categoryLabel = showPlanCategoryPicker && activePlanCategory === ALL_PLAN_CATEGORIES
                   ? formatPlanCategoryLabel(getPlanCategory(bundle))
                   : null
-                const normalizedBundleLabel = bundle.label.trim().toLowerCase().replace(/\s+/g, '')
-                const isMtnFiveGbException = provider.toLowerCase().includes('mtn')
-                  && /^5(?:\.0+)?(?:gb|g)$/.test(normalizedBundleLabel)
-                const isOneGbWeekly395 = bundle.amount === 395
-                  && /^1(?:\.0+)?(?:gb|g)$/.test(normalizedBundleLabel)
-                  && getDataBundleGroup(bundle) === 'weekly'
-                const isTwoGbWeekly750 = bundle.amount === 750
-                  && /^2(?:\.0+)?(?:gb|g)$/.test(normalizedBundleLabel)
-                  && getDataBundleGroup(bundle) === 'weekly'
-                const isGradientOffer = isOneGbWeekly395 || isTwoGbWeekly750
-                const blueOfferBadge = 'border-blue-500 bg-blue-500 shadow-[0_6px_18px_rgba(59,130,246,.22)]'
-                const greenOfferBadge = 'border-emerald-500 bg-emerald-500 shadow-[0_6px_18px_rgba(34,197,94,.22)]'
-                const fiveGbOfferBadge = 'border-purple-400 bg-gradient-to-r from-amber-900 via-amber-700 to-purple-700 shadow-[0_6px_18px_rgba(124,58,237,.28)]'
-                const providerBadge = bundle.provider === 'amigo'
-                  ? { label: 'Best offer', className: isGradientOffer ? fiveGbOfferBadge : greenOfferBadge }
-                  : bundle.provider === 'asbdata'
-                    ? { label: 'Best deal', className: isMtnFiveGbException || isGradientOffer ? fiveGbOfferBadge : blueOfferBadge }
-                    : bundle.provider === 'bardetech'
-                      ? { label: 'Promo', className: isMtnFiveGbException || isGradientOffer ? fiveGbOfferBadge : blueOfferBadge }
-                      : bundle.provider === 'alrahuzdata'
-                        ? { label: 'Best deal', className: blueOfferBadge }
-                        : bundle.provider === 'bilalsadasub'
-                          ? { label: 'Best deal', className: blueOfferBadge }
-                      : null
                 return (
                   <button
                     key={`${provider}-${bundle.itemCode}`}
@@ -972,11 +948,6 @@ export function BillsModal({ open, onClose }: BillsModalProps) {
                         : 'border-[var(--border)] bg-[var(--clay2)] hover:border-[var(--gold2)]'
                     }`}
                   >
-                    {providerBadge && (
-                      <div className={`absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border px-2 py-0.5 text-[7px] font-bold uppercase tracking-[0.8px] text-white ${providerBadge.className}`}>
-                        {providerBadge.label}
-                      </div>
-                    )}
                     <div className="flex min-h-[52px] items-center gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="break-words text-[16px] font-bold leading-tight text-[var(--text)]">{bundle.label}</div>
